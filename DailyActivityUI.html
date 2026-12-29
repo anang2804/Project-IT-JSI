@@ -1,0 +1,1167 @@
+<!-- =========================================
+   MODULE: DAILY ACTIVITY (include in Index.html)
+   Simpan file ini di Apps Script sebagai: DailyActivityUI.html
+========================================= -->
+<div class="module-panel" id="dailyActivity" data-module-panel="daily-activity">
+
+  <section class="da-overview" aria-labelledby="daPageTitle">
+    <div class="da-overview-copy">
+      <h2 id="daPageTitle">Daily Activity</h2>
+      <p>Catat pekerjaan tim dan lihat tindak lanjutnya di daftar bawah.</p>
+    </div>
+
+    <div class="da-follow-up" aria-live="polite">
+      <div>
+        <span>Perlu tindak lanjut</span>
+        <small id="daStatOpenDetail">0 Proses · 0 Pending</small>
+      </div>
+      <strong id="daStatOpen">0</strong>
+    </div>
+  </section>
+
+  <section class="da-panel" aria-labelledby="daFormTitle">
+    <div class="da-section-heading">
+      <div>
+        <h3 id="daFormTitle">Catat pekerjaan</h3>
+        <p>Isi kolom bertanda * terlebih dulu.</p>
+      </div>
+      <button type="button" id="daResetFormBtn" class="da-button da-button-secondary" style="display:none;">
+        Batal Edit
+      </button>
+    </div>
+
+    <form id="daForm" class="da-form">
+      <input type="hidden" id="daEditId" value="">
+
+      <fieldset class="da-form-group">
+        <legend>1. Waktu dan petugas</legend>
+        <div class="da-form-grid da-form-grid-context">
+          <div class="da-field">
+            <label for="daDate">Tanggal *</label>
+            <input type="date" id="daDate" required>
+          </div>
+
+          <div class="da-field">
+            <label for="daTime">Jam</label>
+            <input type="time" id="daTime">
+          </div>
+
+          <div class="da-field">
+            <label for="daPic">Nama PIC *</label>
+            <select id="daPic" required>
+              <option value="">Memuat anggota...</option>
+            </select>
+          </div>
+
+          <div class="da-field">
+            <label for="daShift">Shift</label>
+            <select id="daShift"></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="da-form-group">
+        <legend>2. Pekerjaan</legend>
+        <div class="da-form-grid da-form-grid-details">
+          <div class="da-field da-field-wide">
+            <label for="daActivity">Aktivitas atau kendala *</label>
+            <textarea id="daActivity" rows="3" required placeholder="Contoh: Reset access point lantai 2 karena koneksi Wi-Fi terputus"></textarea>
+          </div>
+
+          <div class="da-field">
+            <label for="daType">Jenis aktivitas</label>
+            <select id="daType"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daCategory">Kategori</label>
+            <select id="daCategory"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daLocation">Lokasi atau area</label>
+            <input type="text" id="daLocation" placeholder="Contoh: Lobby atau Resto">
+          </div>
+
+          <div class="da-field">
+            <label for="daDepartment">Departemen peminta</label>
+            <select id="daDepartment"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daStatus">Status pekerjaan</label>
+            <select id="daStatus"></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="da-form-group da-form-group-last">
+        <legend>3. Tindak lanjut dan lampiran</legend>
+        <div class="da-form-grid da-form-grid-notes">
+          <div class="da-field">
+            <label for="daNotes">Catatan tindak lanjut</label>
+            <textarea id="daNotes" rows="3" aria-describedby="daNotesHelp" placeholder="Tulis langkah berikutnya jika pekerjaan belum selesai"></textarea>
+            <small id="daNotesHelp" class="da-field-help">Wajib diisi jika status Pending.</small>
+          </div>
+
+          <div class="da-field">
+            <label for="daFile">Lampiran (opsional, maksimal 8 MB)</label>
+            <input type="file" id="daFile" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip">
+            <div id="daFileInfo" class="da-file-info"></div>
+            <div id="daExistingDoc" class="da-existing-doc" style="display:none;">
+              <a id="daExistingDocLink" href="#" target="_blank" rel="noopener">Buka lampiran saat ini</a>
+              <button type="button" id="daRemoveDocBtn" class="da-action-btn da-action-del">Hapus lampiran</button>
+            </div>
+            <input type="hidden" id="daRemoveDocFlag" value="0">
+            <input type="hidden" id="daExistingDocUrl" value="">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="da-form-actions">
+        <span id="daFormFeedback" class="da-feedback" role="status" aria-live="polite"></span>
+        <button type="submit" id="daSubmitBtn" class="da-btn-primary">
+          Simpan catatan
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="da-panel da-history" aria-labelledby="daHistoryTitle">
+    <div class="da-section-heading da-history-heading">
+      <div>
+        <h3 id="daHistoryTitle">Daftar aktivitas</h3>
+        <p id="daListSubtitle" role="status" aria-live="polite">Aktivitas terbaru tampil lebih dulu.</p>
+      </div>
+
+      <div class="da-export-actions">
+        <button type="button" id="daExportPdfBtn" class="da-button da-button-secondary">Unduh PDF</button>
+        <button type="button" id="daExportExcelBtn" class="da-button da-button-secondary">Unduh Excel</button>
+        <button type="button" id="daRefreshBtn" class="da-button da-button-secondary">Refresh data</button>
+      </div>
+    </div>
+
+    <div class="da-filter-bar">
+      <label class="da-filter-field">
+        <span>Bulan</span>
+        <select id="daFilterMonth">
+          <option value="all">Semua bulan</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>PIC</span>
+        <select id="daFilterPic">
+          <option value="all">Semua PIC</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>Kategori</span>
+        <select id="daFilterCategory">
+          <option value="all">Semua kategori</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>Status</span>
+        <select id="daFilterStatus">
+          <option value="all">Semua status</option>
+        </select>
+      </label>
+      <label class="da-filter-field da-filter-search">
+        <span>Cari aktivitas</span>
+        <input type="search" id="daFilterSearch" placeholder="Lokasi, kendala, catatan">
+      </label>
+    </div>
+
+    <div id="daTableBody" class="da-entry-list" role="list">
+      <p class="da-state" role="status">Buka menu Daily Activity untuk memuat data.</p>
+    </div>
+  </section>
+</div>
+
+<style>
+/* Navy headings and numbered form groups keep this work log familiar and easy to follow. Dials 1/2/1. */
+#dailyActivity {
+  --da-ink: #20354d;
+  --da-muted: #475569;
+  --da-line: #b6c1ce;
+  --da-input-border: #64748b;
+}
+
+.da-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 0.42fr);
+  gap: 20px 36px;
+  align-items: end;
+  padding: 2px 0 20px;
+}
+
+.da-overview-copy h2 {
+  margin: 0 0 6px;
+  color: var(--da-ink);
+  font-size: clamp(25px, 2.4vw, 30px);
+  line-height: 1.15;
+}
+
+.da-overview-copy > p,
+.da-section-heading > div > p:last-child {
+  color: var(--da-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.da-kicker {
+  margin: 0 0 8px;
+  color: var(--da-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.da-follow-up {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 2px;
+}
+
+.da-follow-up div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.da-follow-up span {
+  color: var(--da-muted);
+  font-size: 13px;
+}
+
+.da-follow-up small {
+  color: var(--da-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.da-follow-up strong {
+  color: var(--da-ink);
+  font-size: 24px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.da-panel {
+  margin-bottom: 16px;
+  padding: 22px;
+  border: 1px solid var(--da-line);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.da-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.da-section-heading h3 {
+  margin: 0 0 5px;
+  color: var(--da-ink);
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.da-form-group {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 15px 0 0;
+  border: 0;
+  border-top: 1px solid var(--da-line);
+}
+
+.da-form-group legend {
+  padding: 0 10px 0 0;
+  color: var(--da-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.da-form-group-last {
+  margin-bottom: 14px;
+}
+
+.da-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.da-form-grid-context {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.da-form-grid-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.da-form-grid-notes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.da-form-group > .da-form-grid {
+  margin-bottom: 0;
+}
+
+.da-field-wide {
+  grid-column: 1 / -1;
+}
+
+.da-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.da-field label {
+  color: var(--da-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.da-field input,
+.da-field select,
+.da-field textarea,
+.da-filter-bar input,
+.da-filter-bar select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--da-input-border);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.da-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.da-field-help {
+  color: var(--da-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.da-field input:focus-visible,
+.da-field select:focus-visible,
+.da-field textarea:focus-visible,
+.da-filter-bar input:focus-visible,
+.da-filter-bar select:focus-visible,
+.da-button:focus-visible,
+.da-btn-primary:focus-visible,
+.da-action-btn:focus-visible,
+.da-doc-link:focus-visible {
+  outline: 3px solid #2457a7;
+  outline-offset: 2px;
+}
+
+.da-file-info {
+  color: var(--da-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.da-existing-doc {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.da-existing-doc a,
+.da-doc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #174a87;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.da-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.da-feedback {
+  min-height: 20px;
+  color: var(--da-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.da-feedback.ok { color: #166534; }
+.da-feedback.err { color: #991b1b; }
+
+.da-button,
+.da-btn-primary,
+.da-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--da-input-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--da-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.da-button:hover,
+.da-action-btn:hover {
+  border-color: var(--da-ink);
+  background: rgba(36, 87, 167, 0.08);
+}
+
+.da-button:active,
+.da-action-btn:active {
+  background: rgba(36, 87, 167, 0.16);
+}
+
+.da-button:disabled,
+.da-btn-primary:disabled,
+.da-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.da-btn-primary {
+  min-width: 150px;
+  border-color: #19427f;
+  background: #19427f;
+  color: #fff;
+}
+
+.da-btn-primary:hover {
+  border-color: #12335f;
+  background: #12335f;
+}
+
+.da-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.da-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr)) minmax(200px, 1.5fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.da-filter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.da-filter-field > span {
+  color: var(--da-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.da-filter-field input:hover:not(:disabled),
+.da-filter-field select:hover:not(:disabled),
+.da-field input:hover:not(:disabled),
+.da-field select:hover:not(:disabled),
+.da-field textarea:hover:not(:disabled) {
+  border-color: var(--da-ink);
+}
+
+.da-filter-field input:active:not(:disabled),
+.da-filter-field select:active:not(:disabled),
+.da-field input:active:not(:disabled),
+.da-field select:active:not(:disabled),
+.da-field textarea:active:not(:disabled) {
+  background-color: var(--blue-light);
+}
+
+.da-filter-field input:disabled,
+.da-filter-field select:disabled,
+.da-field input:disabled,
+.da-field select:disabled,
+.da-field textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.da-entry-list {
+  border-top: 1px solid var(--da-line);
+}
+
+.da-entry {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--da-line);
+}
+
+.da-entry-date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.da-entry-date time {
+  color: var(--da-ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.da-entry-date span {
+  color: var(--da-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.da-entry-main {
+  min-width: 0;
+}
+
+.da-entry-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.da-entry-heading h4 {
+  margin: 0;
+  color: var(--da-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.da-status {
+  flex: 0 0 auto;
+  padding: 3px 0 3px 8px;
+  border-left: 2px solid currentColor;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.da-status-selesai { color: #166534; }
+.da-status-proses { color: #854d0e; }
+.da-status-pending { color: #991b1b; }
+
+.da-entry-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-entry-meta li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--da-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.da-meta-label {
+  color: var(--da-muted);
+  font-size: 11px;
+}
+
+.da-entry-notes {
+  margin: 9px 0 0;
+  color: var(--da-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.da-entry-notes .da-meta-label {
+  margin-right: 5px;
+  font-weight: 700;
+}
+
+.da-entry-doc {
+  margin-top: 3px;
+}
+
+.da-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.da-action-del {
+  color: #991b1b;
+}
+
+.da-action-del:hover {
+  border-color: #991b1b;
+  background: #fff1f2;
+}
+
+.da-state {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--da-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.da-state-error {
+  color: #991b1b;
+}
+
+.da-state-action {
+  margin-top: 10px;
+}
+
+html[data-theme="dark"] #dailyActivity {
+  --da-ink: #e2e8f0;
+  --da-muted: #cbd5e1;
+  --da-line: #536176;
+  --da-input-border: #718096;
+}
+
+html[data-theme="dark"] .da-feedback.ok,
+html[data-theme="dark"] .da-status-selesai { color: #86efac; }
+html[data-theme="dark"] .da-feedback.err,
+html[data-theme="dark"] .da-status-pending,
+html[data-theme="dark"] .da-action-del { color: #fca5a5; }
+html[data-theme="dark"] .da-status-proses { color: #fcd34d; }
+html[data-theme="dark"] .da-existing-doc a,
+html[data-theme="dark"] .da-doc-link { color: #93c5fd; }
+html[data-theme="dark"] .da-action-del:hover {
+  border-color: #fca5a5;
+  background: #421822;
+}
+html[data-theme="dark"] .da-field input:focus-visible,
+html[data-theme="dark"] .da-field select:focus-visible,
+html[data-theme="dark"] .da-field textarea:focus-visible,
+html[data-theme="dark"] .da-filter-bar input:focus-visible,
+html[data-theme="dark"] .da-filter-bar select:focus-visible,
+html[data-theme="dark"] .da-button:focus-visible,
+html[data-theme="dark"] .da-btn-primary:focus-visible,
+html[data-theme="dark"] .da-action-btn:focus-visible,
+html[data-theme="dark"] .da-doc-link:focus-visible {
+  outline-color: #93c5fd;
+}
+
+@media (max-width: 1050px) {
+  .da-form-grid-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-form-grid-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-filter-bar input { grid-column: 1 / -1; }
+  .da-section-heading { align-items: flex-start; }
+  .da-history-heading { flex-direction: column; }
+}
+
+@media (max-width: 900px) {
+  .da-entry { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .da-entry-date { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+}
+
+@media (max-width: 700px) {
+  .da-overview { grid-template-columns: 1fr; gap: 16px; }
+  .da-follow-up { justify-content: flex-start; }
+  .da-panel { padding: 18px; }
+  .da-form-grid,
+  .da-form-grid-context,
+  .da-form-grid-notes,
+  .da-form-grid-details,
+  .da-filter-bar { grid-template-columns: minmax(0, 1fr); }
+  .da-filter-bar input { grid-column: auto; }
+  .da-field-wide { grid-column: auto; }
+  .da-entry-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-entry-heading { flex-wrap: wrap; }
+  .da-entry-actions { justify-content: flex-start; }
+  .da-export-actions { width: 100%; }
+  .da-export-actions .da-button { flex: 1 1 120px; }
+  .da-form-actions { align-items: stretch; flex-direction: column; }
+  .da-btn-primary { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .da-button,
+  .da-action-btn { transition: none; }
+}
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  const daEl = id => document.getElementById(id);
+  let daItems = [];
+  let daInitialized = false;
+  let daSearchTimer = null;
+
+  function daEsc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function daFmtDate(d) {
+    const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (d || '-');
+  }
+
+  function daFillSelect(selectId, list, placeholderLabel, placeholderValue) {
+    const el = daEl(selectId);
+    if (!el) return;
+    const prev = el.value;
+    const pVal = placeholderValue !== undefined ? placeholderValue : 'all';
+    let html = placeholderLabel ? '<option value="' + daEsc(pVal) + '">' + daEsc(placeholderLabel) + '</option>' : '';
+    (list || []).forEach(v => {
+      html += '<option value="' + daEsc(v) + '">' + daEsc(v) + '</option>';
+    });
+    el.innerHTML = html;
+    if (prev && Array.from(el.options).some(o => o.value === prev)) {
+      el.value = prev;
+    } else if (placeholderLabel) {
+      el.value = pVal;
+    }
+  }
+
+  function daFeedback(msg, isError) {
+    const el = daEl('daFormFeedback');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'da-feedback ' + (msg ? (isError ? 'err' : 'ok') : '');
+  }
+
+  function daGetFilters() {
+    return {
+      month: (daEl('daFilterMonth') && daEl('daFilterMonth').value) || 'all',
+      pic: (daEl('daFilterPic') && daEl('daFilterPic').value) || 'all',
+      category: (daEl('daFilterCategory') && daEl('daFilterCategory').value) || 'all',
+      status: (daEl('daFilterStatus') && daEl('daFilterStatus').value) || 'all',
+      search: (daEl('daFilterSearch') && daEl('daFilterSearch').value.trim()) || ''
+    };
+  }
+
+  function daResetForm(options) {
+    const opts = options || {};
+    daEl('daEditId').value = '';
+    daEl('daFormTitle').textContent = 'Catat pekerjaan';
+    daEl('daSubmitBtn').textContent = 'Simpan catatan';
+    daEl('daResetFormBtn').style.display = 'none';
+    daEl('daLocation').value = '';
+    daEl('daActivity').value = '';
+    daEl('daNotes').value = '';
+    if (daEl('daPic')) daEl('daPic').value = '';
+    if (daEl('daShift')) daEl('daShift').value = '';
+    if (daEl('daType')) daEl('daType').value = '';
+    if (daEl('daCategory')) daEl('daCategory').value = '';
+    if (daEl('daDepartment')) daEl('daDepartment').value = '';
+    if (daEl('daStatus')) daEl('daStatus').value = '';
+    if (daEl('daFile')) daEl('daFile').value = '';
+    if (daEl('daFileInfo')) daEl('daFileInfo').textContent = '';
+    if (daEl('daExistingDoc')) daEl('daExistingDoc').style.display = 'none';
+    if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '0';
+    if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = '';
+    if (opts.today) daEl('daDate').value = opts.today;
+    if (opts.nowTime) daEl('daTime').value = opts.nowTime;
+  }
+
+  function daRender(res) {
+    const opts = res.options || {};
+    daItems = Array.isArray(res.items) ? res.items : [];
+
+    if (!daInitialized) {
+      daFillSelect('daPic', opts.members, '-- Pilih Nama PIC --', '');
+      daFillSelect('daShift', opts.shifts, '-- Pilih Shift --', '');
+      daFillSelect('daType', opts.types, '-- Pilih Jenis Aktivitas --', '');
+      daFillSelect('daCategory', opts.categories, '-- Pilih Kategori --', '');
+      daFillSelect('daDepartment', opts.departments, '-- Pilih Dept. Peminta --', '');
+      daFillSelect('daStatus', opts.statuses, '-- Pilih Status --', '');
+      daFillSelect('daFilterPic', opts.members, 'Semua PIC');
+      daFillSelect('daFilterCategory', opts.categories, 'Semua Kategori');
+      daFillSelect('daFilterStatus', opts.statuses, 'Semua Status');
+      if (opts.today && !daEl('daDate').value) daEl('daDate').value = opts.today;
+      if (opts.nowTime && !daEl('daTime').value) daEl('daTime').value = opts.nowTime;
+      daInitialized = true;
+    } else if (opts.members && opts.members.length) {
+      daFillSelect('daPic', opts.members, '-- Pilih Nama PIC --', '');
+      daFillSelect('daFilterPic', opts.members, 'Semua PIC');
+    }
+
+    daFillSelect('daFilterMonth', res.availableMonths || [], 'Semua Bulan');
+
+    const st = res.stats || {};
+    daEl('daStatOpen').textContent = (Number(st.progress) || 0) + (Number(st.pending) || 0);
+    daEl('daStatOpenDetail').textContent = (st.progress || 0) + ' Proses · ' + (st.pending || 0) + ' Pending';
+    daEl('daListSubtitle').textContent = 'Diperbarui ' + (res.updatedAt || '-') + ' · ' + daItems.length + ' aktivitas';
+
+    const list = daEl('daTableBody');
+    list.setAttribute('aria-busy', 'false');
+    if (daItems.length === 0) {
+      list.innerHTML =
+        '<div class="da-state" role="status">' +
+          '<p>Belum ada aktivitas pada filter ini. Ubah filter atau tambahkan catatan baru.</p>' +
+          '<a class="da-doc-link" href="#daForm">Tambah catatan</a>' +
+        '</div>';
+      return;
+    }
+
+    list.innerHTML = daItems.map(item => {
+      const k = String(item.status || '').toLowerCase();
+      const statusClass = k === 'selesai' ? 'da-status-selesai' : (k === 'proses' ? 'da-status-proses' : 'da-status-pending');
+      const docUrl = /^https:\/\//i.test(String(item.docUrl || ''))
+        ? String(item.docUrl)
+        : '';
+      const docHtml = docUrl
+        ? '<a class="da-doc-link" href="' + daEsc(docUrl) + '" target="_blank" rel="noopener">Buka dokumentasi</a>'
+        : '';
+      const notesHtml = item.notes
+        ? '<p class="da-entry-notes"><span class="da-meta-label">Tindak lanjut</span>' + daEsc(item.notes) + '</p>'
+        : '';
+      return '<article class="da-entry" role="listitem">' +
+        '<div class="da-entry-date">' +
+          '<time datetime="' + daEsc(item.date) + '">' + daEsc(daFmtDate(item.date)) + '</time>' +
+          '<span>' + daEsc(item.time || '') + '</span>' +
+          '<span>' + daEsc(item.id) + '</span>' +
+        '</div>' +
+        '<div class="da-entry-main">' +
+          '<div class="da-entry-heading">' +
+            '<h4>' + daEsc(item.activity) + '</h4>' +
+            '<span class="da-status ' + statusClass + '">' + daEsc(item.status) + '</span>' +
+          '</div>' +
+          '<ul class="da-entry-meta">' +
+            '<li><span class="da-meta-label">PIC</span><span>' + daEsc(item.pic) + '</span></li>' +
+            '<li><span class="da-meta-label">Kategori</span><span>' + daEsc(item.category) + '</span></li>' +
+            '<li><span class="da-meta-label">Jenis</span><span>' + daEsc(item.type) + '</span></li>' +
+            '<li><span class="da-meta-label">Lokasi</span><span>' + daEsc(item.location || '-') + '</span></li>' +
+            '<li><span class="da-meta-label">Departemen</span><span>' + daEsc(item.department || '-') + '</span></li>' +
+            '<li><span class="da-meta-label">Shift</span><span>' + daEsc(item.shift || '-') + '</span></li>' +
+          '</ul>' +
+          notesHtml +
+          (docHtml ? '<div class="da-entry-doc">' + docHtml + '</div>' : '') +
+        '</div>' +
+        '<div class="da-entry-actions">' +
+          '<button type="button" class="da-action-btn" data-action="edit" data-id="' + daEsc(item.id) + '">Edit</button>' +
+          '<button type="button" class="da-action-btn da-action-del" data-action="delete" data-id="' + daEsc(item.id) + '">Hapus</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function loadDailyActivities() {
+    const list = daEl('daTableBody');
+    if (!list) return;
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = '<p class="da-state" role="status">Memuat aktivitas...</p>';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        list.setAttribute('aria-busy', 'false');
+        if (!res || !res.success) {
+          list.innerHTML =
+            '<div class="da-state da-state-error" role="alert">' +
+              '<p>' + daEsc((res && res.message) || 'Gagal memuat data aktivitas.') + '</p>' +
+              '<button type="button" class="da-button da-state-action" data-action="retry">Coba lagi</button>' +
+            '</div>';
+          return;
+        }
+        daRender(res);
+      })
+      .withFailureHandler(err => {
+        list.setAttribute('aria-busy', 'false');
+        list.innerHTML =
+          '<div class="da-state da-state-error" role="alert">' +
+            '<p>' + daEsc((err && err.message) || 'Gagal memuat data aktivitas.') + '</p>' +
+            '<button type="button" class="da-button da-state-action" data-action="retry">Coba lagi</button>' +
+          '</div>';
+      })
+      .getDailyActivities(daGetFilters());
+  }
+
+  function daReadFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve(null);
+      if (file.size > 8 * 1024 * 1024) {
+        return reject(new Error('Ukuran file maksimal 8 MB.'));
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve({
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64: reader.result
+        });
+      };
+      reader.onerror = () => reject(new Error('Gagal membaca file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function daSubmit(e) {
+    e.preventDefault();
+    const editId = daEl('daEditId').value.trim();
+    const btn = daEl('daSubmitBtn');
+    const fileInput = daEl('daFile');
+    const selectedFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+    btn.disabled = true;
+    daFeedback(selectedFile ? 'Mengupload dokumentasi & menyimpan...' : 'Menyimpan...', false);
+
+    daReadFileAsBase64(selectedFile).then(filePayload => {
+      const payload = {
+        id: editId,
+        date: daEl('daDate').value,
+        time: daEl('daTime').value,
+        pic: daEl('daPic').value,
+        shift: daEl('daShift').value,
+        type: daEl('daType').value,
+        category: daEl('daCategory').value,
+        location: daEl('daLocation').value.trim(),
+        department: daEl('daDepartment').value,
+        activity: daEl('daActivity').value.trim(),
+        status: daEl('daStatus').value,
+        notes: daEl('daNotes').value.trim(),
+        source: 'Dashboard',
+        docUrl: daEl('daExistingDocUrl').value || '',
+        removeDoc: daEl('daRemoveDocFlag').value === '1',
+        file: filePayload
+      };
+
+      const runner = google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          if (!res || !res.success) {
+            daFeedback((res && res.message) || 'Gagal menyimpan.', true);
+            return;
+          }
+          daFeedback(res.message, false);
+          daResetForm();
+          loadDailyActivities();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          daFeedback((err && err.message) || 'Gagal menyimpan.', true);
+        });
+
+      if (editId) runner.updateDailyActivity(payload);
+      else runner.addDailyActivity(payload);
+    }).catch(err => {
+      btn.disabled = false;
+      daFeedback(err.message || 'Gagal membaca file.', true);
+    });
+  }
+
+  function daEdit(id) {
+    const item = daItems.find(x => x.id === id);
+    if (!item) return;
+    daEl('daEditId').value = item.id;
+    daEl('daDate').value = item.date;
+    daEl('daTime').value = item.time;
+    daEl('daPic').value = item.pic;
+    daEl('daShift').value = item.shift;
+    daEl('daType').value = item.type;
+    daEl('daCategory').value = item.category;
+    daEl('daLocation').value = item.location;
+    daEl('daDepartment').value = item.department;
+    daEl('daActivity').value = item.activity;
+    daEl('daStatus').value = item.status;
+    daEl('daNotes').value = item.notes;
+    if (daEl('daFile')) daEl('daFile').value = '';
+    if (daEl('daFileInfo')) daEl('daFileInfo').textContent = '';
+    if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '0';
+    if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = item.docUrl || '';
+    if (daEl('daExistingDoc') && daEl('daExistingDocLink')) {
+      if (item.docUrl) {
+        daEl('daExistingDocLink').href = item.docUrl;
+        daEl('daExistingDoc').style.display = 'flex';
+      } else {
+        daEl('daExistingDoc').style.display = 'none';
+      }
+    }
+    daEl('daFormTitle').textContent = 'Edit catatan (' + item.id + ')';
+    daEl('daSubmitBtn').textContent = 'Simpan perubahan';
+    daEl('daResetFormBtn').style.display = '';
+    daEl('dailyActivity').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function daRemove(id) {
+    if (!confirm('Hapus catatan ' + id + '?')) return;
+    daFeedback('Menghapus ' + id + '...', false);
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          daFeedback((res && res.message) || 'Gagal menghapus.', true);
+          return;
+        }
+        daFeedback(res.message, false);
+        loadDailyActivities();
+      })
+      .withFailureHandler(err => daFeedback((err && err.message) || 'Gagal menghapus.', true))
+      .deleteDailyActivity(id);
+  }
+
+  function daExport(type) {
+    const isPdf = type === 'pdf';
+    const btn = daEl(isPdf ? 'daExportPdfBtn' : 'daExportExcelBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    const runner = google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = orig;
+        if (!res || !res.success || !res.base64) {
+          daFeedback((res && res.message) || 'Gagal export laporan.', true);
+          return;
+        }
+        const bin = atob(res.base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: res.mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = res.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        daFeedback('Laporan berhasil diunduh.', false);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = orig;
+        daFeedback((err && err.message) || 'Gagal export laporan.', true);
+      });
+
+    if (isPdf) runner.exportDailyActivityPDF(daGetFilters());
+    else runner.exportDailyActivityExcel(daGetFilters());
+  }
+
+  function bindDaEvents() {
+    const list = daEl('daTableBody');
+    if (list) {
+      list.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        if (!button || !list.contains(button)) return;
+
+        if (button.dataset.action === 'edit') daEdit(button.dataset.id);
+        else if (button.dataset.action === 'delete') daRemove(button.dataset.id);
+        else if (button.dataset.action === 'retry') loadDailyActivities();
+      });
+    }
+
+    const form = daEl('daForm');
+    if (form) form.addEventListener('submit', daSubmit);
+
+    const resetBtn = daEl('daResetFormBtn');
+    if (resetBtn) resetBtn.addEventListener('click', () => daResetForm());
+
+    const fileInput = daEl('daFile');
+    if (fileInput) {
+      fileInput.addEventListener('change', () => {
+        const f = fileInput.files && fileInput.files[0];
+        const info = daEl('daFileInfo');
+        if (!info) return;
+        if (!f) { info.textContent = ''; return; }
+        const kb = Math.round(f.size / 1024);
+        info.textContent = f.size > 8 * 1024 * 1024
+          ? f.name + ' terlalu besar (' + (f.size / 1048576).toFixed(1) + ' MB, maks. 8 MB)'
+          : 'Siap upload: ' + f.name + ' (' + (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB') + ')';
+      });
+    }
+
+    const removeDocBtn = daEl('daRemoveDocBtn');
+    if (removeDocBtn) {
+      removeDocBtn.addEventListener('click', () => {
+        if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '1';
+        if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = '';
+        if (daEl('daExistingDoc')) daEl('daExistingDoc').style.display = 'none';
+        if (daEl('daFileInfo')) daEl('daFileInfo').textContent = 'Lampiran lama akan dihapus saat klik Update Perubahan.';
+      });
+    }
+
+    const refreshBtn = daEl('daRefreshBtn');
+    if (refreshBtn) refreshBtn.addEventListener('click', loadDailyActivities);
+
+    const pdfBtn = daEl('daExportPdfBtn');
+    if (pdfBtn) pdfBtn.addEventListener('click', () => daExport('pdf'));
+
+    const xlsBtn = daEl('daExportExcelBtn');
+    if (xlsBtn) xlsBtn.addEventListener('click', () => daExport('excel'));
+
+    ['daFilterMonth', 'daFilterPic', 'daFilterCategory', 'daFilterStatus'].forEach(id => {
+      const el = daEl(id);
+      if (el) el.addEventListener('change', loadDailyActivities);
+    });
+
+    const search = daEl('daFilterSearch');
+    if (search) {
+      search.addEventListener('input', () => {
+        clearTimeout(daSearchTimer);
+        daSearchTimer = setTimeout(loadDailyActivities, 300);
+      });
+    }
+
+    // Muat otomatis saat menu sidebar Daily Activity diklik.
+    document.querySelectorAll('[data-module="daily-activity"], [data-goto-module="daily-activity"]').forEach(el => {
+      el.addEventListener('click', () => setTimeout(loadDailyActivities, 50));
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindDaEvents);
+  } else {
+    bindDaEvents();
+  }
+
+  window.DailyActivity = {
+    load: loadDailyActivities,
+    edit: daEdit,
+    remove: daRemove
+  };
+})();
+</script>

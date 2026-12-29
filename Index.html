@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dashboard Departemen IT untuk jadwal tim, aktivitas harian, dan inventaris perangkat JSI Resort.">
+  <title>Dashboard Departemen IT | JSI Resort</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <?!= include('Styles'); ?>
+</head>
+
+<body>
+  <div class="app-container">
+
+    <!-- STICKY TOP NAVBAR -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button type="button" id="sidebarToggle"
+            class="sidebar-toggle" aria-label="Buka menu">
+            <span></span><span></span><span></span>
+          </button>
+
+          <a href="#dashboard" class="brand-lockup" data-goto-module="dashboard">
+            <div class="brand-icon" id="sidebarBrandFallback"><span>IT</span></div>
+            <div class="brand-logo-wrap" id="sidebarBrandLogoWrap" style="display: none;">
+              <img class="brand-logo" id="sidebarBrandLogo" alt="Logo JSI Resort Megamendung">
+            </div>
+            <div class="brand-text">
+              <strong>IT Department</strong>
+              <small>JSI Resort Megamendung</small>
+            </div>
+          </a>
+        </div>
+
+        <nav class="topnav" aria-label="Menu utama">
+          <a href="#dashboard" class="menu-item active" data-module="dashboard">
+            <span class="menu-icon">▦</span>
+            <span>Dashboard</span>
+          </a>
+
+          <a href="#schedule-recap" class="menu-item" data-module="schedule-recap">
+            <span class="menu-icon">▤</span>
+            <span>Jadwal &amp; Rekap</span>
+          </a>
+
+          <a href="#inventory" class="menu-item" data-module="inventory">
+            <span class="menu-icon">◫</span>
+            <span>Inventaris IT</span>
+          </a>
+
+          <a href="#daily-activity" class="menu-item" data-module="daily-activity">
+            <span class="menu-icon">✎</span>
+            <span>Daily Activity</span>
+          </a>
+        </nav>
+
+        <div class="topbar-right">
+          <div class="connection-status">
+            <span class="status-indicator"></span>
+            <span>Terhubung</span>
+          </div>
+
+          <button type="button" id="themeToggle" class="theme-toggle"
+            aria-label="Ganti mode gelap atau terang" title="Ganti tema">
+            <span class="theme-icon" id="themeIcon">🌙</span>
+            <span class="theme-label" id="themeLabel">Gelap</span>
+          </button>
+
+          <div class="user-profile">
+            <div class="user-avatar">IT</div>
+            <div class="user-info">
+              <strong>IT Support</strong>
+              <small>Administrator</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MOBILE DRAWER SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Menu mobile">
+      <div class="sidebar-brand">
+        <div class="brand-text">
+          <strong>IT DEPARTMENT</strong>
+          <small>JSI Resort · Management</small>
+        </div>
+      </div>
+
+      <div class="sidebar-menu">
+        <span class="menu-heading">MENU UTAMA</span>
+
+        <a href="#dashboard" class="menu-item active" data-module="dashboard">
+          <span class="menu-icon">▦</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="#schedule-recap" class="menu-item" data-module="schedule-recap">
+          <span class="menu-icon">▤</span>
+          <span>Jadwal &amp; Rekap</span>
+        </a>
+
+        <a href="#inventory" class="menu-item" data-module="inventory">
+          <span class="menu-icon">◫</span>
+          <span>Inventaris IT</span>
+        </a>
+
+        <a href="#daily-activity" class="menu-item" data-module="daily-activity">
+          <span class="menu-icon">✎</span>
+          <span>Daily Activity</span>
+        </a>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-status">
+          <span class="status-indicator"></span>
+          <div>
+            <strong>System Online</strong>
+            <small>Google Sheets Connected</small>
+          </div>
+        </div>
+        <small class="sidebar-version">IT Department Dashboard</small>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-wrapper">
+      <main class="dashboard-content dashboard-home-active" id="dashboard">
+
+        <!-- PAGE HEADER -->
+        <section class="page-header da-overview dashboard-overview">
+          <div class="page-title da-overview-copy dashboard-home-title">
+            <div class="breadcrumb">
+              <span>IT Department</span>
+              <span class="breadcrumb-divider">/</span>
+              <strong id="breadcrumbCurrent">Dashboard</strong>
+            </div>
+            <h1>Dashboard Departemen IT</h1>
+            <p>Pantau jadwal tim, aktivitas terbaru, dan kondisi inventaris pada satu halaman.</p>
+          </div>
+
+          <div class="page-title da-overview-copy schedule-page-title">
+            <div class="breadcrumb">
+              <span>IT Department</span>
+              <span class="breadcrumb-divider">/</span>
+              <strong>Jadwal &amp; Rekap</strong>
+            </div>
+            <h1>Jadwal &amp; Rekap Tim</h1>
+            <p>Atur jadwal kerja dan lihat rekap anggota untuk periode terpilih.</p>
+          </div>
+
+          <div class="period-control">
+            <label for="monthSelect">Periode Jadwal</label>
+            <select id="monthSelect">
+              <option value="all" selected>Semua Bulan (Des 2026 – Mei 2027)</option>
+              <option value="2026-12">Desember 2026</option>
+              <option value="2027-01">Januari 2027</option>
+              <option value="2027-02">Februari 2027</option>
+              <option value="2027-03">Maret 2027</option>
+              <option value="2027-04">April 2027</option>
+              <option value="2027-05">Mei 2027</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- NOTIFICATION -->
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+
+        <!-- DASHBOARD LIVE OVERVIEW (REFERENCE LAYOUT) -->
+        <div class="module-panel active dashboard-overview-panel ref-dashboard" id="dashboardOverview"
+          data-module-panel="dashboard">
+
+          <!-- TOP BAND: WELCOME + 3 INLINE STATS -->
+          <section class="ref-hero-band" aria-label="Ringkasan utama">
+            <div class="ref-welcome">
+              <h1>Welcome back, IT Support!</h1>
+              <p id="welcomeDate">Ringkasan operasional IT JSI Resort</p>
+            </div>
+
+            <div class="ref-inline-stats">
+              <button type="button" class="ref-stat-item" data-goto-module="schedule-recap" data-goto-tab="calendar">
+                <span class="ref-stat-icon"><i data-lucide="users"></i></span>
+                <span class="ref-stat-copy">
+                  <small>Anggota ON hari ini</small>
+                  <strong id="kpiOnToday">—</strong>
+                </span>
+              </button>
+
+              <button type="button" class="ref-stat-item" data-goto-module="daily-activity">
+                <span class="ref-stat-icon"><i data-lucide="check-circle-2"></i></span>
+                <span class="ref-stat-copy">
+                  <small>Aktivitas selesai</small>
+                  <strong id="kpiDoneActivity">—</strong>
+                </span>
+              </button>
+
+              <button type="button" class="ref-stat-item" data-goto-module="inventory">
+                <span class="ref-stat-icon"><i data-lucide="wrench"></i></span>
+                <span class="ref-stat-copy">
+                  <small>Perlu perhatian</small>
+                  <strong id="kpiAttentionDevices">—</strong>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- MIDDLE & BOTTOM ON SOFT BLUE-GRAY CANVAS -->
+          <div class="ref-canvas">
+            <!-- ROW 1: AKTIVITAS (PROGRESS) + INVENTARIS IT (MY COURSES) -->
+            <div class="ref-row-top">
+              <section class="ref-card" aria-labelledby="dashboardActivityAnalyticsTitle">
+                <div class="ref-card-head">
+                  <h2 id="dashboardActivityAnalyticsTitle">Aktivitas</h2>
+                  <select id="activityPeriodSelect" class="ref-select" aria-label="Filter periode aktivitas">
+                    <option value="week">Minggu ini</option>
+                    <option value="month">Bulan ini</option>
+                  </select>
+                </div>
+
+                <div class="ref-chart-wrap" id="activityChartWrap">
+                  <canvas id="activityBarChart" aria-label="Grafik aktivitas harian"></canvas>
+                  <div id="activityChartState" class="ref-chart-empty" style="display:none;"></div>
+                </div>
+
+                <div class="ref-chart-legend">
+                  <span><i class="ref-dot ref-dot-blue"></i>Selesai</span>
+                  <span><i class="ref-dot ref-dot-orange"></i>Proses / Pending</span>
+                </div>
+              </section>
+
+              <section class="ref-card" aria-labelledby="dashboardInventoryTitle">
+                <div class="ref-card-head">
+                  <div class="ref-title-with-count">
+                    <h2 id="dashboardInventoryTitle">Inventaris IT</h2>
+                    <span id="invCategoryCount">(0)</span>
+                  </div>
+                  <button type="button" class="ref-text-link" data-goto-module="inventory">Lihat semua</button>
+                </div>
+
+                <div id="dashboardInventoryContent" class="ref-inv-carousel-shell" aria-live="polite" aria-busy="true">
+                  <p class="ref-state" role="status">Memuat inventaris...</p>
+                </div>
+              </section>
+            </div>
+
+            <!-- ROW 2: JADWAL TIM (UPCOMING AGENDA) + DAILY ACTIVITY (ASSIGNMENTS) -->
+            <div class="ref-row-bottom">
+              <section class="ref-card" aria-labelledby="dashboardScheduleTitle">
+                <div class="ref-card-head">
+                  <h2 id="dashboardScheduleTitle">Jadwal Tim</h2>
+                  <div class="ref-agenda-controls">
+                    <select id="agendaMonthSelect" class="ref-select" aria-label="Pilih bulan jadwal">
+                      <option value="2026-12">Desember 2026</option>
+                      <option value="2027-01">Januari 2027</option>
+                      <option value="2027-02">Februari 2027</option>
+                      <option value="2027-03">Maret 2027</option>
+                      <option value="2027-04">April 2027</option>
+                      <option value="2027-05">Mei 2027</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="dashboardScheduleContent" aria-live="polite" aria-busy="true">
+                  <p class="ref-state" role="status">Memuat jadwal tim...</p>
+                </div>
+              </section>
+
+              <section class="ref-card" aria-labelledby="dashboardActivityTitle">
+                <div class="ref-card-head">
+                  <div class="ref-title-with-count">
+                    <h2 id="dashboardActivityTitle">Daily Activity</h2>
+                    <span id="actTotalCount">(0)</span>
+                  </div>
+                  <button type="button" class="ref-ratio-link" id="actRatioText" data-goto-module="daily-activity">0/0 Selesai</button>
+                </div>
+
+                <div id="dashboardActivityContent" aria-live="polite" aria-busy="true">
+                  <p class="ref-state" role="status">Memuat aktivitas...</p>
+                </div>
+              </section>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- MODULE: JADWAL & REKAP -->
+        <div class="module-panel" id="moduleScheduleRecap" data-module-panel="schedule-recap">
+          <div class="module-tabs" role="tablist" aria-label="Tab Jadwal dan Rekap">
+            <div class="module-tabs-group">
+              <button type="button" class="module-tab active" data-tab="calendar" role="tab">Kalender</button>
+              <button type="button" class="module-tab" data-tab="table" role="tab">Tabel</button>
+              <button type="button" class="module-tab" data-tab="recap" role="tab">Rekap Anggota</button>
+              <button type="button" class="module-tab" data-tab="report" role="tab">Download Laporan</button>
+            </div>
+            <button type="button" id="manageMembersButton" class="manage-members-btn">
+              <span>✎</span> Kelola Anggota
+            </button>
+          </div>
+
+          <!-- SCHEDULE SECTION (Tab: calendar / table) -->
+          <section class="section-card tab-panel active" id="schedule" data-tab-panel="schedule">
+            <div class="section-heading">
+              <div>
+                <span class="section-eyebrow">TEAM MANAGEMENT</span>
+                <h2>Jadwal Tim Kita</h2>
+                <p>Kelola jadwal kerja anggota tim berdasarkan tanggal — perubahan otomatis tersimpan.</p>
+              </div>
+
+              <div class="section-heading-right">
+                <select id="calendarMemberFilter" class="calendar-member-filter" aria-label="Filter anggota">
+                  <option value="all">Semua Anggota</option>
+                </select>
+
+                <span class="editable-label">
+                  <span class="editable-dot"></span>
+                  Bisa diedit
+                </span>
+              </div>
+            </div>
+
+            <div id="scheduleContainer" class="schedule-container">
+              <div class="loading">
+                <div class="loading-spinner"></div>
+                <span>Memuat jadwal...</span>
+              </div>
+            </div>
+
+            <!-- LEGEND -->
+            <div class="legend-wrapper">
+              <span class="legend-title">Keterangan:</span>
+              <div class="legend">
+                <span><i class="dot on"></i> ON</span>
+                <span><i class="dot off"></i> OFF</span>
+                <span><i class="dot izin"></i> I</span>
+                <span><i class="dot sb"></i> SB</span>
+                <span><i class="dot ns"></i> NS</span>
+                <span><i class="dot night"></i> 1</span>
+                <span class="red-day-legend">
+                  <i class="red-day-dot"></i>
+                  Hari Minggu / Libur
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- RECAP SECTION (Tab: recap) -->
+          <section class="section-card tab-panel" id="recap" data-tab-panel="recap">
+            <div class="section-heading">
+              <div>
+                <span class="section-eyebrow">PERFORMANCE SUMMARY</span>
+                <h2>Rekap Anggota Tim</h2>
+                <p>Ringkasan jumlah jadwal setiap anggota tim.</p>
+              </div>
+
+              <span class="readonly-label">
+                <span>✓</span>
+                Otomatis
+              </span>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="recap-table">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Nama Anggota</th>
+                    <th>Total ON</th>
+                    <th>Total OFF</th>
+                    <th>I</th>
+                    <th>SB</th>
+                    <th>NS</th>
+                    <th>1 / Lainnya</th>
+                  </tr>
+                </thead>
+
+                <tbody id="recapBody">
+                  <tr>
+                    <td colspan="8" class="empty-state">
+                      Memuat rekap anggota...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- RECAP TOTAL -->
+            <div class="recap-total">
+              <div class="recap-total-item">
+                <span>Total ON Tim</span>
+                <strong id="recapTotalOn">0</strong>
+              </div>
+
+              <div class="recap-total-item">
+                <span>Total OFF Tim</span>
+                <strong id="recapTotalOff">0</strong>
+              </div>
+
+              <div class="recap-total-item">
+                <span>Total Anggota</span>
+                <strong id="recapTotalMembers">0</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- REPORT DOWNLOAD SECTION (Tab: report) -->
+          <section class="section-card report-section tab-panel" id="report" data-tab-panel="report">
+            <div class="section-heading">
+              <div>
+                <span class="section-eyebrow">REPORT MANAGEMENT</span>
+                <h2>Download Laporan</h2>
+                <p>Unduh laporan jadwal dan rekap anggota berdasarkan periode yang dipilih.</p>
+              </div>
+
+              <span class="readonly-label">
+                <span>✓</span>
+                Siap Diunduh
+              </span>
+            </div>
+
+            <div class="report-info">
+              <div class="report-info-icon">⇩</div>
+              <div class="report-info-text">
+                <strong>Laporan Jadwal Tim IT — JSI Resort</strong>
+                <span id="reportPeriod">Periode: Desember 2026</span>
+                <small>
+                  Termasuk jadwal kerja, rekap anggota, statistik tim,
+                  dan ruang tanda tangan.
+                </small>
+              </div>
+            </div>
+
+            <div class="report-actions">
+              <button type="button" id="downloadPdfButton"
+                class="download-button pdf-button">
+                <span class="download-icon">PDF</span>
+                <span class="download-text">
+                  <strong>Download PDF</strong>
+                  <small>Format dokumen PDF</small>
+                </span>
+              </button>
+
+              <button type="button" id="downloadExcelButton"
+                class="download-button excel-button">
+                <span class="download-icon">XLS</span>
+                <span class="download-text">
+                  <strong>Download Excel</strong>
+                  <small>Format Microsoft Excel</small>
+                </span>
+              </button>
+            </div>
+
+            <div class="signature-note">
+              <span>✎</span>
+              Laporan dilengkapi kolom tanda tangan Head of Department IT
+              dan Human Capital.
+            </div>
+          </section>
+        </div>
+
+        <?!= include('DailyActivityUI'); ?>
+        <?!= include('InventoryUI'); ?>
+
+        <!-- FOOTER -->
+        <footer class="dashboard-footer">
+          <div class="footer-left">
+            <span class="footer-indicator"></span>
+            <span id="sheetInfo">Menghubungkan spreadsheet...</span>
+          </div>
+
+          <div class="footer-right">
+            <span id="lastUpdated">-</span>
+            <button type="button" id="refreshButton"
+              class="refresh-button">
+              <span>↻</span>
+              Refresh Data
+            </button>
+          </div>
+        </footer>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <!-- MODAL: KELOLA ANGGOTA -->
+  <div id="memberModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memberModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="memberModalTitle">Kelola Anggota Tim</h3>
+          <small id="memberModalPeriod">Periode: Desember 2026</small>
+        </div>
+        <button type="button" id="closeMemberModal" class="modal-close" aria-label="Tutup">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-note">
+          Perubahan hanya berlaku pada periode bulan yang dipilih agar histori bulan lain tetap aman.
+        </p>
+
+        <form id="addMemberForm" class="add-member-form">
+          <input type="text" id="newMemberName" placeholder="Masukkan nama anggota baru..." maxlength="60" autocomplete="off">
+          <button type="submit" id="addMemberSubmit" class="btn-primary">+ Tambah</button>
+        </form>
+
+        <div id="memberModalMessage" class="modal-message" role="status"></div>
+
+        <div id="memberManageList" class="member-manage-list">
+          <div class="empty-state">Memuat daftar anggota...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENT SCRIPT -->
+  <?!= include('Client'); ?>
+
+</body>
+</html>

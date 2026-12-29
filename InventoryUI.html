@@ -1,0 +1,635 @@
+<div class="module-panel" id="inventory" data-module-panel="inventory">
+  <section class="da-overview inv-overview" aria-labelledby="invPageTitle">
+    <div class="da-overview-copy">
+      <h2 id="invPageTitle">Inventaris IT</h2>
+      <p>Rekap jumlah perangkat, lokasi, dan kondisinya.</p>
+    </div>
+    <div class="da-follow-up" aria-live="polite">
+      <div>
+        <span>Total unit</span>
+        <small>
+          <span id="invStatItems">0</span> jenis ·
+          <span id="invStatGood">0</span> baik ·
+          <span id="invStatAttention">0</span> perlu perhatian
+        </small>
+      </div>
+      <strong id="invStatTotalUnits">0</strong>
+    </div>
+  </section>
+
+  <section class="da-panel" aria-labelledby="invFormTitle">
+    <div class="da-section-heading">
+      <div>
+        <h3 id="invFormTitle">Tambah barang</h3>
+        <p>ID barang dibuat otomatis saat data disimpan.</p>
+      </div>
+      <button type="button" id="invCancelEdit" class="da-button da-button-secondary" hidden>
+        Batal edit
+      </button>
+    </div>
+
+    <form id="invForm" class="da-form">
+      <input type="hidden" id="invItemId">
+      <fieldset class="da-form-group">
+        <legend>1. Data barang</legend>
+        <div class="da-form-grid da-form-grid-details">
+          <div class="da-field">
+            <label for="invUserName">Nama User *</label>
+            <input type="text" id="invUserName" maxlength="100" required placeholder="Contoh: Budi Santoso">
+          </div>
+          <div class="da-field">
+            <label for="invPosition">Posisi / Jabatan *</label>
+            <input type="text" id="invPosition" maxlength="100" required placeholder="Contoh: Front Office Supervisor">
+          </div>
+          <div class="da-field">
+            <label for="invName">Nama Barang *</label>
+            <input type="text" id="invName" maxlength="120" required placeholder="Contoh: Laptop front office">
+          </div>
+          <div class="da-field">
+            <label for="invCategory">Kategori *</label>
+            <select id="invCategory" required>
+              <option value="">Memuat kategori...</option>
+            </select>
+          </div>
+          <div class="da-field">
+            <label for="invBrandModel">Merek/Model</label>
+            <input type="text" id="invBrandModel" maxlength="100">
+          </div>
+          <div class="da-field">
+            <label for="invLocation">Lokasi</label>
+            <input type="text" id="invLocation" maxlength="100" placeholder="Contoh: Ruang IT">
+          </div>
+          <div class="da-field">
+            <label for="invQuantity">Jumlah *</label>
+            <input type="number" id="invQuantity" min="1" step="1" required value="1">
+          </div>
+          <div class="da-field">
+            <label for="invCondition">Kondisi *</label>
+            <select id="invCondition" required></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="da-form-group da-form-group-last">
+        <legend>2. Keterangan dan lampiran</legend>
+        <div class="da-form-grid da-form-grid-notes">
+          <div class="da-field">
+            <label for="invNotes">Keterangan tambahan</label>
+            <textarea id="invNotes" rows="3" maxlength="500"></textarea>
+          </div>
+
+          <div class="da-field">
+            <label for="invFile">Lampiran (opsional, maksimal 8 MB)</label>
+            <input type="file" id="invFile" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip">
+            <div id="invFileInfo" class="da-file-info"></div>
+            <div id="invExistingDoc" class="da-existing-doc" style="display:none;">
+              <a id="invExistingDocLink" href="#" target="_blank" rel="noopener">Buka lampiran saat ini</a>
+              <button type="button" id="invRemoveDocBtn" class="da-action-btn da-action-del">Hapus lampiran</button>
+            </div>
+            <input type="hidden" id="invRemoveDocFlag" value="0">
+            <input type="hidden" id="invExistingDocUrl" value="">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="da-form-actions">
+        <span id="invFeedback" class="da-feedback" role="status" aria-live="polite"></span>
+        <button type="submit" id="invSubmitBtn" class="da-btn-primary">
+          Simpan barang
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="da-panel da-history" aria-labelledby="invListTitle">
+    <div class="da-section-heading da-history-heading">
+      <div>
+        <h3 id="invListTitle">Daftar barang</h3>
+        <p id="invListSummary" role="status" aria-live="polite">Memuat data inventaris...</p>
+      </div>
+      <div class="da-export-actions">
+        <button type="button" id="invRefreshBtn" class="da-button da-button-secondary">Refresh data</button>
+      </div>
+    </div>
+
+    <div class="inv-category-summary-wrap">
+      <span class="da-meta-label">Unit per kategori</span>
+      <ul id="invCategorySummary" class="inv-category-summary" aria-label="Unit per kategori">
+        <li class="inv-category-empty">Belum ada barang untuk direkap.</li>
+      </ul>
+    </div>
+
+    <div class="da-filter-bar inv-filter-bar">
+      <label class="da-filter-field">
+        <span>Kategori</span>
+        <select id="invFilterCategory">
+          <option value="all">Semua kategori</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>Kondisi</span>
+        <select id="invFilterCondition">
+          <option value="all">Semua kondisi</option>
+        </select>
+      </label>
+      <label class="da-filter-field inv-search-field">
+        <span>Cari barang</span>
+        <input type="search" id="invSearch" placeholder="Nama, ID, merek/model, lokasi, user, jabatan">
+      </label>
+    </div>
+
+    <div id="invEntryList" class="da-entry-list" role="list" aria-busy="false">
+      <p class="da-state" role="status">Buka menu Inventaris IT untuk memuat data.</p>
+    </div>
+  </section>
+</div>
+
+<style>
+#inventory {
+  --da-ink: #20354d;
+  --da-muted: #475569;
+  --da-line: #b6c1ce;
+  --da-input-border: #64748b;
+}
+
+.inv-overview .da-follow-up small {
+  max-width: 27rem;
+  text-align: right;
+  white-space: normal;
+}
+
+.inv-overview .da-follow-up small span {
+  font-size: inherit;
+}
+
+.inv-category-summary-wrap {
+  margin-bottom: 16px;
+}
+
+.inv-category-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inv-category-summary li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--da-ink);
+  font-size: 12px;
+}
+
+.inv-category-summary strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-category-empty {
+  color: var(--da-muted) !important;
+}
+
+.inv-filter-bar {
+  grid-template-columns: repeat(2, minmax(145px, 0.7fr)) minmax(220px, 1.5fr);
+  margin-bottom: 8px;
+}
+
+.inv-entry-id {
+  color: var(--da-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.inv-entry-number {
+  color: var(--da-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.inv-entry-category {
+  color: var(--da-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inv-entry-meta strong {
+  color: var(--da-ink);
+}
+
+.inv-entry-actions .da-action-btn {
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] #inventory {
+  --da-ink: #e2e8f0;
+  --da-muted: #cbd5e1;
+  --da-line: #536176;
+  --da-input-border: #718096;
+}
+
+@media (max-width: 1050px) {
+  .inv-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inv-search-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .inv-overview .da-follow-up {
+    justify-content: flex-start;
+  }
+
+  .inv-overview .da-follow-up small {
+    text-align: left;
+  }
+
+  .inv-filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inv-search-field {
+    grid-column: auto;
+  }
+}
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  let items = [];
+  let optionsReady = false;
+  let searchTimer = null;
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function feedback(message, isError) {
+    const el = $('invFeedback');
+    if (!el) return;
+    el.textContent = message || '';
+    el.className = 'da-feedback ' + (message ? (isError ? 'err' : 'ok') : '');
+  }
+
+  function fillSelect(id, values, placeholder, emptyValue) {
+    const select = $(id);
+    if (!select) return;
+    const previous = select.value;
+    select.innerHTML = '<option value="' + esc(emptyValue || '') + '">' + esc(placeholder) + '</option>' +
+      values.map(value => '<option value="' + esc(value) + '">' + esc(value) + '</option>').join('');
+    if (values.includes(previous)) select.value = previous;
+  }
+
+  function fillFilters(options) {
+    if (optionsReady) return;
+    fillSelect('invCategory', options.categories || [], 'Pilih kategori');
+    fillSelect('invCondition', options.conditions || [], 'Pilih kondisi');
+    fillSelect('invFilterCategory', options.categories || [], 'Semua kategori', 'all');
+    fillSelect('invFilterCondition', options.conditions || [], 'Semua kondisi', 'all');
+    optionsReady = true;
+  }
+
+  function filters() {
+    return {
+      category: $('invFilterCategory').value,
+      condition: $('invFilterCondition').value,
+      search: $('invSearch').value.trim()
+    };
+  }
+
+  function conditionClass(value) {
+    if (value === 'Baik') return 'da-status da-status-selesai';
+    if (value === 'Rusak Berat') return 'da-status da-status-pending';
+    return 'da-status da-status-proses';
+  }
+
+  function render(res) {
+    fillFilters(res.options || {});
+    items = Array.isArray(res.items) ? res.items : [];
+    const stats = res.stats || {};
+    $('invStatTotalUnits').textContent = Number(stats.totalUnits) || 0;
+    $('invStatItems').textContent = Number(stats.itemCount) || 0;
+    $('invStatGood').textContent = Number(stats.goodUnits) || 0;
+    $('invStatAttention').textContent = Number(stats.attentionUnits) || 0;
+    const categoryCounts = Array.isArray(stats.byCategory) ? stats.byCategory : [];
+    $('invCategorySummary').innerHTML = categoryCounts.length
+      ? categoryCounts.map(entry =>
+          '<li><span class="da-meta-label">' + esc(entry.category) + '</span>' +
+            '<strong>' + esc(entry.count) + ' unit</strong></li>'
+        ).join('')
+      : '<li class="inv-category-empty">Belum ada barang untuk direkap.</li>';
+    $('invListSummary').textContent =
+      'Menampilkan ' + items.length + ' jenis barang · diperbarui ' + (res.updatedAt || '-');
+
+    const list = $('invEntryList');
+    list.setAttribute('aria-busy', 'false');
+    if (!items.length) {
+      list.innerHTML =
+        '<p class="da-state" role="status">Belum ada barang pada filter ini. ' +
+          'Tambahkan barang melalui formulir di atas atau ubah filter.</p>';
+      return;
+    }
+
+    list.innerHTML = items.map(item => {
+      const details = [
+        item.userName && '<li><span class="da-meta-label">Nama User</span><span>' + esc(item.userName) + '</span></li>',
+        item.position && '<li><span class="da-meta-label">Posisi / Jabatan</span><span>' + esc(item.position) + '</span></li>',
+        item.brandModel && '<li><span class="da-meta-label">Merek/Model</span><span>' + esc(item.brandModel) + '</span></li>',
+        item.location && '<li><span class="da-meta-label">Lokasi</span><span>' + esc(item.location) + '</span></li>',
+        '<li><span class="da-meta-label">Jumlah</span><strong>' + esc(item.quantity) + ' unit</strong></li>',
+        '<li><span class="da-meta-label">Kondisi</span><span class="' + conditionClass(item.condition) + '">' +
+          esc(item.condition) + '</span></li>'
+      ].filter(Boolean).join('');
+
+      const docUrl = /^https:\/\//i.test(String(item.docUrl || ''))
+        ? String(item.docUrl)
+        : '';
+      const docHtml = docUrl
+        ? '<div class="da-entry-doc"><a class="da-doc-link" href="' + esc(docUrl) + '" target="_blank" rel="noopener">Buka lampiran</a></div>'
+        : '';
+
+      return '<article class="da-entry inv-entry" role="listitem">' +
+        '<div class="da-entry-date">' +
+          '<strong class="inv-entry-number">No. ' + esc(item.number) + '</strong>' +
+          '<span class="inv-entry-id">' + esc(item.itemId) + '</span>' +
+        '</div>' +
+        '<div class="da-entry-main">' +
+          '<div class="da-entry-heading">' +
+            '<h4>' + esc(item.name) + '</h4>' +
+            '<span class="inv-entry-category">' + esc(item.category) + '</span>' +
+          '</div>' +
+          '<ul class="da-entry-meta inv-entry-meta">' + details + '</ul>' +
+          (item.notes
+            ? '<p class="da-entry-notes"><span class="da-meta-label">Keterangan:</span> ' + esc(item.notes) + '</p>'
+            : '') +
+          docHtml +
+        '</div>' +
+        '<div class="da-entry-actions">' +
+          '<button type="button" class="da-action-btn" data-action="edit" data-id="' + esc(item.itemId) +
+            '" aria-label="Edit ' + esc(item.name) + '">Edit</button>' +
+          '<button type="button" class="da-action-btn da-action-del" data-action="delete" data-id="' +
+            esc(item.itemId) + '" aria-label="Hapus ' + esc(item.name) + '">Hapus</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function load() {
+    const list = $('invEntryList');
+    if (!list) return;
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = '<p class="da-state" role="status">Memuat data inventaris...</p>';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          list.setAttribute('aria-busy', 'false');
+          list.innerHTML =
+            '<p class="da-state da-state-error" role="alert">' +
+              esc((res && res.message) || 'Gagal memuat data inventaris.') +
+              ' Gunakan Refresh data untuk mencoba lagi.' +
+            '</p>';
+          return;
+        }
+        render(res);
+      })
+      .withFailureHandler(error => {
+        list.setAttribute('aria-busy', 'false');
+        list.innerHTML =
+          '<p class="da-state da-state-error" role="alert">' +
+            esc((error && error.message) || 'Gagal memuat data inventaris.') +
+            ' Gunakan Refresh data untuk mencoba lagi.' +
+          '</p>';
+      })
+      .getInventoryData(filters());
+  }
+
+  function resetForm() {
+    $('invForm').reset();
+    $('invItemId').value = '';
+    $('invQuantity').value = '1';
+    $('invUserName').value = '';
+    $('invPosition').value = '';
+    if ($('invFile')) $('invFile').value = '';
+    if ($('invFileInfo')) $('invFileInfo').textContent = '';
+    if ($('invExistingDoc')) $('invExistingDoc').style.display = 'none';
+    if ($('invRemoveDocFlag')) $('invRemoveDocFlag').value = '0';
+    if ($('invExistingDocUrl')) $('invExistingDocUrl').value = '';
+    $('invFormTitle').textContent = 'Tambah barang';
+    $('invSubmitBtn').textContent = 'Simpan barang';
+    $('invCancelEdit').hidden = true;
+    if ($('invCondition').options.length) $('invCondition').value = 'Baik';
+    feedback('', false);
+  }
+
+  function edit(itemId) {
+    const item = items.find(row => row.itemId === itemId);
+    if (!item) return;
+
+    $('invItemId').value = item.itemId;
+    $('invName').value = item.name;
+    $('invCategory').value = item.category;
+    $('invBrandModel').value = item.brandModel;
+    $('invLocation').value = item.location;
+    $('invQuantity').value = item.quantity;
+    $('invCondition').value = item.condition;
+    $('invUserName').value = item.userName || '';
+    $('invPosition').value = item.position || '';
+    $('invNotes').value = item.notes;
+    if ($('invFile')) $('invFile').value = '';
+    if ($('invFileInfo')) $('invFileInfo').textContent = '';
+    if ($('invRemoveDocFlag')) $('invRemoveDocFlag').value = '0';
+    if ($('invExistingDocUrl')) $('invExistingDocUrl').value = item.docUrl || '';
+    if ($('invExistingDoc') && $('invExistingDocLink')) {
+      const validDoc = /^https:\/\//i.test(String(item.docUrl || ''));
+      if (validDoc) {
+        $('invExistingDocLink').href = item.docUrl;
+        $('invExistingDoc').style.display = 'flex';
+      } else {
+        $('invExistingDoc').style.display = 'none';
+      }
+    }
+    $('invFormTitle').textContent = 'Edit barang (' + item.itemId + ')';
+    $('invSubmitBtn').textContent = 'Simpan perubahan';
+    $('invCancelEdit').hidden = false;
+    feedback('', false);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('invForm').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function remove(itemId) {
+    if (!confirm('Hapus barang ' + itemId + '?')) return;
+    feedback('Menghapus ' + itemId + '...', false);
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          feedback((res && res.message) || 'Gagal menghapus barang.', true);
+          return;
+        }
+        feedback(res.message, false);
+        load();
+      })
+      .withFailureHandler(error => feedback((error && error.message) || 'Gagal menghapus barang.', true))
+      .deleteInventoryItem(itemId);
+  }
+
+  function invReadFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve(null);
+      if (file.size > 8 * 1024 * 1024) {
+        return reject(new Error('Ukuran file maksimal 8 MB.'));
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve({
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64: reader.result
+        });
+      };
+      reader.onerror = () => reject(new Error('Gagal membaca file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    const button = $('invSubmitBtn');
+    const itemId = $('invItemId').value.trim();
+    const userName = $('invUserName').value.trim();
+    const position = $('invPosition').value.trim();
+    const name = $('invName').value.trim();
+    if (!userName) {
+      feedback('Nama user wajib diisi.', true);
+      $('invUserName').focus();
+      return;
+    }
+    if (!position) {
+      feedback('Posisi / jabatan wajib diisi.', true);
+      $('invPosition').focus();
+      return;
+    }
+    if (!name) {
+      feedback('Nama barang wajib diisi.', true);
+      $('invName').focus();
+      return;
+    }
+
+    const fileInput = $('invFile');
+    const selectedFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+    button.disabled = true;
+    feedback(selectedFile ? 'Mengupload lampiran & menyimpan...' : 'Menyimpan barang...', false);
+
+    invReadFileAsBase64(selectedFile).then(filePayload => {
+      const payload = {
+        itemId: itemId,
+        userName: userName,
+        position: position,
+        name: name,
+        category: $('invCategory').value,
+        brandModel: $('invBrandModel').value.trim(),
+        location: $('invLocation').value.trim(),
+        quantity: Number($('invQuantity').value),
+        condition: $('invCondition').value,
+        notes: $('invNotes').value.trim(),
+        docUrl: ($('invExistingDocUrl') && $('invExistingDocUrl').value) || '',
+        removeDoc: $('invRemoveDocFlag') ? $('invRemoveDocFlag').value === '1' : false,
+        file: filePayload
+      };
+
+      const runner = google.script.run
+        .withSuccessHandler(res => {
+          button.disabled = false;
+          if (!res || !res.success) {
+            feedback((res && res.message) || 'Gagal menyimpan barang.', true);
+            return;
+          }
+          resetForm();
+          feedback(res.message, false);
+          load();
+        })
+        .withFailureHandler(error => {
+          button.disabled = false;
+          feedback((error && error.message) || 'Gagal menyimpan barang.', true);
+        });
+
+      if (itemId) runner.updateInventoryItem(payload);
+      else runner.addInventoryItem(payload);
+    }).catch(error => {
+      button.disabled = false;
+      feedback((error && error.message) || 'Gagal membaca file.', true);
+    });
+  }
+
+  function bindEvents() {
+    const form = $('invForm');
+    if (!form) return;
+    form.addEventListener('submit', submit);
+    $('invCancelEdit').addEventListener('click', resetForm);
+    $('invRefreshBtn').addEventListener('click', load);
+
+    const fileInput = $('invFile');
+    if (fileInput) {
+      fileInput.addEventListener('change', () => {
+        const f = fileInput.files && fileInput.files[0];
+        const info = $('invFileInfo');
+        if (!info) return;
+        if (!f) { info.textContent = ''; return; }
+        const kb = Math.round(f.size / 1024);
+        info.textContent = f.size > 8 * 1024 * 1024
+          ? f.name + ' terlalu besar (' + (f.size / 1048576).toFixed(1) + ' MB, maks. 8 MB)'
+          : 'Siap upload: ' + f.name + ' (' + (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB') + ')';
+      });
+    }
+
+    const removeDocBtn = $('invRemoveDocBtn');
+    if (removeDocBtn) {
+      removeDocBtn.addEventListener('click', () => {
+        if ($('invRemoveDocFlag')) $('invRemoveDocFlag').value = '1';
+        if ($('invExistingDocUrl')) $('invExistingDocUrl').value = '';
+        if ($('invExistingDoc')) $('invExistingDoc').style.display = 'none';
+        if ($('invFileInfo')) $('invFileInfo').textContent = 'Lampiran lama akan dihapus saat klik Simpan perubahan.';
+      });
+    }
+
+    $('invEntryList').addEventListener('click', event => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      if (button.dataset.action === 'edit') edit(button.dataset.id);
+      if (button.dataset.action === 'delete') remove(button.dataset.id);
+    });
+
+    ['invFilterCategory', 'invFilterCondition'].forEach(id => {
+      $(id).addEventListener('change', load);
+    });
+    $('invSearch').addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(load, 250);
+    });
+
+    document.querySelectorAll('[data-module="inventory"], [data-goto-module="inventory"]').forEach(el => {
+      el.addEventListener('click', () => setTimeout(load, 50));
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindEvents);
+  } else {
+    bindEvents();
+  }
+})();
+</script>

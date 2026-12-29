@@ -1,0 +1,6012 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dashboard pengelolaan jadwal dan rekap anggota IT Department JSI Resort.">
+  <title>Jadwal Tim IT — JSI Resort</title>
+<style>
+/* =========================================
+   1. GLOBAL
+========================================= */
+
+:root {
+  --primary: #2457a7;
+  --primary-dark: #19427f;
+  --blue-light: #eaf2ff;
+  --green: #168653;
+  --red: #dc3545;
+  --purple: #7952b3;
+  --text: #253247;
+  --muted: #718096;
+  --border: #e3e8ef;
+  --background: #f5f7fb;
+  --white: #ffffff;
+  --shadow: 0 4px 16px rgba(28, 45, 75, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 85px;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--background);
+  color: var(--text);
+  font-size: 14px;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button,
+a[href],
+summary,
+select,
+label,
+input[type="file"] {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* =========================================
+   2. APP LAYOUT
+========================================= */
+
+.app-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main-wrapper {
+  flex: 1;
+  min-width: 0;
+  margin-left: 250px;
+}
+
+.dashboard-content {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+/* =========================================
+   3. SIDEBAR
+========================================= */
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 1000;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 250px;
+  padding: 24px 16px;
+
+  background: #172b4d;
+  color: white;
+
+  transition: transform 0.3s ease;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px 30px;
+}
+
+.brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 43px;
+  height: 43px;
+
+  border-radius: 11px;
+  background: #3478d4;
+
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+
+  border-radius: 11px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.brand-text strong {
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+.brand-text small {
+  color: #b7c7df;
+  font-size: 11px;
+}
+
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.menu-heading {
+  margin: 0 8px 12px;
+  color: #91a5c3;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  padding: 13px 14px;
+  border-radius: 8px;
+
+  color: #c6d2e4;
+  font-size: 13px;
+
+  transition: background 0.2s, color 0.2s;
+}
+
+.menu-item:hover,
+.menu-item.active {
+  background: #2b4d79;
+  color: white;
+}
+
+.menu-item.active {
+  box-shadow: inset 3px 0 #65a4ff;
+}
+
+.menu-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+}
+
+.sidebar-status {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  padding: 14px 10px;
+  border-top: 1px solid rgba(255,255,255,0.12);
+}
+
+.sidebar-status div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebar-status strong {
+  font-size: 12px;
+}
+
+.sidebar-status small {
+  color: #aabbd2;
+  font-size: 10px;
+}
+
+.status-indicator {
+  display: inline-block;
+  flex-shrink: 0;
+
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+  background: #28c76f;
+}
+
+.sidebar-version {
+  display: block;
+  padding: 10px;
+  color: #91a5c3;
+  font-size: 10px;
+}
+
+/* =========================================
+   4. TOPBAR
+========================================= */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  min-height: 68px;
+  padding: 12px 28px;
+
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.breadcrumb strong {
+  color: var(--text);
+}
+
+.breadcrumb-divider {
+  color: #b6c0ce;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+
+.user-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 36px;
+  height: 36px;
+
+  border-radius: 50%;
+  background: var(--blue-light);
+  color: var(--primary);
+
+  font-weight: 700;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.user-info strong {
+  font-size: 12px;
+}
+
+.user-info small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.sidebar-toggle {
+  display: none;
+
+  border: none;
+  background: transparent;
+  color: var(--text);
+
+  font-size: 22px;
+}
+
+/* =========================================
+   5. PAGE HEADER
+========================================= */
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+
+  margin-bottom: 25px;
+}
+
+.dashboard-content.daily-activity-active > .page-header {
+  display: none;
+}
+
+.eyebrow,
+.section-eyebrow {
+  display: block;
+  margin-bottom: 9px;
+
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+
+.page-title h1 {
+  margin-bottom: 9px;
+  font-size: 25px;
+  font-weight: 750;
+}
+
+.page-title p,
+.section-heading p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.period-control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 175px;
+}
+
+.period-control label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.period-control select {
+  min-height: 40px;
+  padding: 0 12px;
+
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+
+  background: white;
+  color: var(--text);
+}
+
+.period-control select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(36, 87, 167, 0.08);
+}
+
+/* =========================================
+   6. SUMMARY CARDS
+========================================= */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+
+  margin-bottom: 25px;
+}
+
+.summary-card {
+  min-width: 0;
+  padding: 20px;
+
+  border: 1px solid var(--border);
+  border-radius: 11px;
+
+  background: white;
+  box-shadow: var(--shadow);
+
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(28, 45, 75, 0.09);
+}
+
+.summary-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 17px;
+}
+
+.summary-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 35px;
+  height: 35px;
+
+  border-radius: 9px;
+  font-size: 17px;
+}
+
+.icon-blue {
+  background: #eaf2ff;
+  color: #3478d4;
+}
+
+.icon-green {
+  background: #e6f7ef;
+  color: #168653;
+}
+
+.icon-red {
+  background: #fff0f0;
+  color: #dc3545;
+}
+
+.icon-purple {
+  background: #f1eaff;
+  color: #7952b3;
+}
+
+.summary-card > strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 27px;
+}
+
+.summary-description {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* =========================================
+   7. SECTION CARD
+========================================= */
+
+.section-card {
+  margin-bottom: 24px;
+  padding: 23px;
+
+  border: 1px solid var(--border);
+  border-radius: 11px;
+
+  background: white;
+  box-shadow: var(--shadow);
+
+  scroll-margin-top: 85px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+
+  margin-bottom: 22px;
+}
+
+.section-heading h2 {
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+.section-heading-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.calendar-member-filter {
+  min-height: 32px;
+  padding: 0 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+
+  background: white;
+  color: var(--text);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.calendar-member-filter:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(36, 87, 167, 0.1);
+}
+
+.view-toggle {
+  display: inline-flex;
+  padding: 3px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.view-btn {
+  padding: 5px 11px;
+
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+
+  font-size: 11px;
+  font-weight: 700;
+
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+
+.view-btn.active {
+  background: white;
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(28, 45, 75, 0.12);
+}
+
+/* =========================================
+   8B. CALENDAR GRID VIEW
+========================================= */
+
+.calendar-grid-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #aab7c8 #f0f2f5;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(120px, 1fr));
+  min-width: 840px;
+}
+
+.calendar-weekday {
+  padding: 10px 8px;
+
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+
+  background: #edf2f8;
+  color: #34445c;
+
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.calendar-weekday:last-child {
+  border-right: none;
+}
+
+.calendar-weekday.weekday-red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.calendar-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  min-height: 118px;
+  padding: 8px;
+
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+
+  background: white;
+}
+
+.calendar-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.calendar-cell-empty {
+  background: #f8fafc;
+}
+
+.calendar-cell-sat {
+  background: #fbfcfe;
+}
+
+.calendar-cell-red {
+  background: #fff7f7;
+}
+
+.calendar-date-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.calendar-date-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #1e293b;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.calendar-cell-red .calendar-date-number {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.calendar-holiday-tag {
+  max-width: calc(100% - 30px);
+  padding: 2px 5px;
+  border-radius: 4px;
+
+  background: #fee2e2;
+  color: #b91c1c;
+
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calendar-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.calendar-member-label {
+  flex: 1;
+  min-width: 0;
+
+  color: #334155;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-shift-select {
+  width: 50px !important;
+  min-width: 50px !important;
+  min-height: 23px !important;
+  padding: 1px 2px !important;
+  font-size: 10px !important;
+}
+
+.editable-label,
+.readonly-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 8px 11px;
+  border-radius: 20px;
+
+  background: #eaf8f0;
+  color: #168653;
+
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.editable-dot {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+  background: #20a765;
+}
+
+/* =========================================
+   8. SCHEDULE TABLE
+========================================= */
+
+/* Container utama jadwal */
+.schedule-container {
+  width: 100%;
+  overflow: hidden;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Area scroll horizontal */
+.schedule-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+
+  scrollbar-width: thin;
+  scrollbar-color: #aab7c8 #f0f2f5;
+}
+
+/* Tabel jadwal */
+.schedule-table {
+  width: max-content;
+  min-width: 100%;
+
+  border-collapse: separate;
+  border-spacing: 0;
+
+  background: white;
+  font-size: 11px;
+}
+
+/* Header dan isi tabel */
+.schedule-table th,
+.schedule-table td {
+  height: 48px;
+  padding: 6px 5px;
+
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Header tabel */
+.schedule-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  height: 55px;
+
+  background: #edf2f8;
+  color: #34445c;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Kolom nama anggota */
+.schedule-table .member-column {
+  min-width: 165px;
+  width: 165px;
+
+  text-align: left;
+}
+
+.schedule-table .member-name {
+  min-width: 165px;
+  width: 165px;
+
+  background: #ffffff;
+  color: var(--text);
+
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Sticky kolom nama */
+.schedule-table .sticky-column {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+}
+
+.schedule-table thead .sticky-column {
+  z-index: 30;
+  background: #edf2f8;
+}
+
+.schedule-table tbody .sticky-column {
+  background: #ffffff;
+  box-shadow: 3px 0 5px rgba(28, 45, 75, 0.04);
+}
+
+/* Nomor anggota */
+.member-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+
+  margin-right: 7px;
+
+  border-radius: 6px;
+  background: #edf2f8;
+  color: #64748b;
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Kolom tanggal */
+.schedule-table .date-column {
+  min-width: 48px;
+  width: 48px;
+}
+
+.date-number,
+.date-name {
+  display: block;
+}
+
+.date-number {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.date-name {
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+/* Hover baris */
+.schedule-table tbody tr:hover td {
+  background-color: #f8fafc;
+}
+
+.schedule-table tbody tr:hover .sticky-column {
+  background-color: #f8fafc;
+}
+
+/* Sel jadwal */
+.schedule-table .schedule-cell {
+  min-width: 48px;
+  padding: 5px 3px;
+}
+
+/* Hari Minggu dan hari libur */
+.schedule-table .red-day,
+.schedule-table .holiday-cell {
+  background: #fff0f0 !important;
+  color: #d1242f !important;
+}
+
+.schedule-table .red-day .date-name {
+  color: #d1242f;
+  font-weight: 700;
+}
+
+.schedule-table .holiday-cell {
+  background: #fff8f8 !important;
+}
+
+/* =========================================
+   9. SHIFT SELECT
+========================================= */
+
+.shift-select {
+  display: block;
+
+  width: 100%;
+  min-width: 40px;
+  min-height: 30px;
+
+  padding: 4px 2px;
+
+  border: 1px solid transparent;
+  border-radius: 5px;
+  outline: none;
+
+  background: #f8fafc;
+  color: var(--text);
+
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+
+  cursor: pointer;
+
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.shift-select:hover {
+  border-color: #cbd5e1;
+}
+
+.shift-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(36, 87, 167, 0.12);
+}
+
+/* ON */
+.shift-select.status-on {
+  background: #e4f6ec;
+  color: #147b49;
+}
+
+/* OFF */
+.shift-select.status-off {
+  background: #ffe5e7;
+  color: #c62836;
+}
+
+/* Izin */
+.shift-select.status-izin {
+  background: #eee9ff;
+  color: #6846a8;
+}
+
+/* SB */
+.shift-select.status-sb {
+  background: #e6f1ff;
+  color: #245da8;
+}
+
+/* NS */
+.shift-select.status-ns {
+  background: #fff5d9;
+  color: #936b00;
+}
+
+/* 1 (Shift tambahan / malam) */
+.shift-select.status-night {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+/* Kosong */
+.shift-select.status-empty {
+  background: #f1f4f8;
+  color: #718096;
+}
+
+/* Sedang menyimpan */
+.shift-select.saving {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* =========================================
+   10. LEGEND
+========================================= */
+
+.legend-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 13px;
+
+  margin-top: 18px;
+}
+
+.legend-title {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.dot,
+.red-day-dot {
+  display: inline-block;
+
+  width: 9px;
+  height: 9px;
+
+  border-radius: 50%;
+}
+
+.dot.on {
+  background: #20a765;
+}
+
+.dot.off {
+  background: #dc3545;
+}
+
+.dot.izin {
+  background: #7952b3;
+}
+
+.dot.sb {
+  background: #3478d4;
+}
+
+.dot.ns {
+  background: #e0ad32;
+}
+
+.dot.night {
+  background: #475569;
+}
+
+.red-day-dot {
+  background: #dc3545;
+}
+
+/* =========================================
+   11. RECAP TABLE
+========================================= */
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  scrollbar-width: thin;
+}
+
+.recap-table {
+  width: 100%;
+  min-width: 650px;
+
+  border-collapse: collapse;
+  background: white;
+}
+
+.recap-table th,
+.recap-table td {
+  padding: 13px 12px;
+
+  border-bottom: 1px solid var(--border);
+
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.recap-table th {
+  background: #edf2f8;
+  color: #34445c;
+  font-weight: 700;
+}
+
+.recap-table th:nth-child(2),
+.recap-table td:nth-child(2) {
+  text-align: left;
+}
+
+.recap-table tbody tr {
+  transition: background 0.2s;
+}
+
+.recap-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.recap-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.recap-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.empty-state {
+  padding: 25px !important;
+  color: var(--muted);
+  text-align: center !important;
+}
+
+.error-state {
+  color: #bd2635;
+}
+
+.error-state p {
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.error-state button {
+  margin-top: 12px;
+  padding: 9px 14px;
+
+  border: none;
+  border-radius: 6px;
+
+  background: var(--primary);
+  color: white;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Badge rekap */
+.recap-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 30px;
+  padding: 5px 9px;
+
+  border-radius: 5px;
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.recap-on {
+  background: #e4f6ec;
+  color: #147b49;
+}
+
+.recap-off {
+  background: #ffe5e7;
+  color: #c62836;
+}
+
+/* =========================================
+   12. RECAP TOTAL
+========================================= */
+
+.recap-total {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+
+  margin-top: 18px;
+}
+
+.recap-total-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 15px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: #f8fafc;
+}
+
+.recap-total-item span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.recap-total-item strong {
+  color: var(--primary);
+  font-size: 21px;
+}
+
+/* =========================================
+   13. REPORT SECTION
+========================================= */
+
+.report-section {
+  overflow: hidden;
+}
+
+.report-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+
+  padding: 17px;
+
+  border: 1px solid #dce7f7;
+  border-radius: 9px;
+
+  background: #f3f7ff;
+}
+
+.report-info-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 10px;
+
+  background: #dceaff;
+  color: #2457a7;
+
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.report-info-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.report-info-text strong {
+  color: #253247;
+  font-size: 13px;
+}
+
+.report-info-text span {
+  color: #2457a7;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.report-info-text small {
+  color: #718096;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Tombol download */
+.report-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+
+  margin-top: 18px;
+}
+
+.download-button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  width: 100%;
+  min-height: 75px;
+  padding: 14px 17px;
+
+  border: none;
+  border-radius: 9px;
+
+  color: white !important;
+  text-align: left;
+
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+
+.download-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(25, 40, 65, 0.18);
+  filter: brightness(1.06);
+}
+
+.download-button:active {
+  transform: translateY(0);
+}
+
+.download-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.download-button.loading {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.pdf-button {
+  background: linear-gradient(135deg, #d93645, #a91f30);
+}
+
+.excel-button {
+  background: linear-gradient(135deg, #15945b, #087443);
+}
+
+.download-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 43px;
+  height: 43px;
+
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 8px;
+
+  background: rgba(255,255,255,0.17);
+  color: white;
+
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.download-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.download-text strong {
+  color: white;
+  font-size: 13px;
+}
+
+.download-text small {
+  color: rgba(255,255,255,0.9);
+  font-size: 10px;
+}
+
+.signature-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: 17px;
+
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.signature-note span {
+  color: var(--primary);
+  font-size: 15px;
+}
+
+/* =========================================
+   14. MESSAGE / NOTIFICATION
+========================================= */
+
+.message {
+  display: none;
+
+  margin-bottom: 18px;
+  padding: 12px 15px;
+
+  border-radius: 7px;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.message.info {
+  display: block;
+
+  border: 1px solid #b8d6fa;
+  background: #edf6ff;
+  color: #2457a7;
+}
+
+.message.success {
+  display: block;
+
+  border: 1px solid #b9e6ca;
+  background: #eaf8ef;
+  color: #167443;
+}
+
+.message.error {
+  display: block;
+
+  border: 1px solid #f1b9bf;
+  background: #fff0f1;
+  color: #bd2635;
+}
+
+/* =========================================
+   15. LOADING
+========================================= */
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  min-height: 150px;
+
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.loading-spinner {
+  width: 21px;
+  height: 21px;
+
+  border: 3px solid #e4eaf2;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   16. FOOTER
+========================================= */
+
+.dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 17px 3px;
+
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.footer-left,
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-indicator {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+  background: #20a765;
+}
+
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 9px 12px;
+
+  border: 1px solid #cbd9ec;
+  border-radius: 7px;
+
+  background: white;
+  color: var(--primary);
+
+  font-size: 11px;
+  font-weight: 700;
+
+  transition: background 0.2s;
+}
+
+.refresh-button:hover {
+  background: var(--blue-light);
+}
+
+.refresh-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* =========================================
+   17. MOBILE SIDEBAR OVERLAY
+========================================= */
+
+.sidebar-overlay {
+  display: none;
+
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+
+  background: rgba(15, 25, 40, 0.5);
+}
+
+/* Sesuai dengan Client.html */
+.sidebar-overlay.show {
+  display: block;
+}
+
+/* =========================================
+   18. TABLET
+========================================= */
+
+@media (max-width: 1100px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-content {
+    padding: 22px;
+  }
+
+  .schedule-table .member-column,
+  .schedule-table .member-name {
+    min-width: 145px;
+    width: 145px;
+  }
+
+  .schedule-table .date-column,
+  .schedule-table .schedule-cell {
+    min-width: 46px;
+  }
+}
+
+/* =========================================
+   19. MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+
+  /* Class yang dipakai Client.html */
+  .sidebar.show {
+    transform: translateX(0);
+  }
+
+  .main-wrapper {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .sidebar-toggle {
+    display: block;
+  }
+
+  .topbar {
+    min-height: 60px;
+    padding: 10px 15px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    gap: 10px;
+  }
+
+  .connection-status {
+    display: none;
+  }
+
+  .user-profile {
+    padding-left: 10px;
+  }
+
+  .user-info {
+    display: none;
+  }
+
+  .dashboard-content {
+    padding: 18px 13px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .page-title h1 {
+    font-size: 21px;
+  }
+
+  .period-control {
+    width: 100%;
+  }
+
+  .period-control select {
+    width: 100%;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .summary-card {
+    padding: 14px;
+  }
+
+  .summary-card > strong {
+    font-size: 23px;
+  }
+
+  .section-card {
+    padding: 16px 12px;
+  }
+
+  .section-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-heading h2 {
+    font-size: 16px;
+  }
+
+  .schedule-table .member-column,
+  .schedule-table .member-name {
+    min-width: 125px;
+    width: 125px;
+  }
+
+  .schedule-table .date-column,
+  .schedule-table .schedule-cell {
+    min-width: 43px;
+  }
+
+  .schedule-table th,
+  .schedule-table td {
+    height: 44px;
+    padding: 5px 3px;
+  }
+
+  .member-number {
+    width: 19px;
+    height: 19px;
+    margin-right: 4px;
+    font-size: 9px;
+  }
+
+  .shift-select {
+    min-height: 28px;
+    font-size: 10px;
+  }
+
+  .legend-wrapper {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .legend {
+    gap: 11px;
+  }
+
+  .recap-total {
+    grid-template-columns: 1fr;
+  }
+
+  .report-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .download-button {
+    min-height: 68px;
+  }
+
+  .dashboard-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .footer-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* =========================================
+   20. SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .breadcrumb {
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .page-title h1 {
+    font-size: 19px;
+  }
+
+  .report-info {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .section-card {
+    padding: 14px 10px;
+  }
+}
+
+/* =========================================
+   21. ACCESSIBILITY & PRINT
+========================================= */
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 2px solid #3478d4;
+  outline-offset: 2px;
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .report-actions,
+  .refresh-button,
+  .sidebar-overlay,
+  .theme-toggle,
+  .module-tabs {
+    display: none !important;
+  }
+
+  .main-wrapper {
+    margin-left: 0;
+  }
+
+  .dashboard-content {
+    max-width: none;
+    padding: 0;
+  }
+
+  .section-card,
+  .summary-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .schedule-table-wrapper,
+  .table-wrapper {
+    overflow: visible;
+  }
+}
+
+/* =========================================
+   22. THEME TOGGLE, MODULES & TABS
+========================================= */
+
+.menu-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(101, 164, 255, 0.22);
+  color: #93c5fd;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--primary);
+}
+
+.theme-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.module-panel {
+  display: none;
+}
+
+.module-panel.active {
+  display: block;
+}
+
+.summary-grid.module-panel.active {
+  display: grid;
+}
+
+.module-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.module-tab {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.18s, color 0.18s;
+}
+
+.module-tab:hover {
+  background: var(--blue-light);
+  color: var(--primary);
+}
+
+.module-tab.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.quick-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quick-module-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--text);
+  text-align: left;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.quick-module-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: var(--shadow);
+}
+
+.quick-module-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  font-size: 17px;
+}
+
+.quick-module-card strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.quick-module-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.coming-soon-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.placeholder-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 46px 24px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.placeholder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--blue-light);
+  color: var(--primary);
+  font-size: 26px;
+}
+
+.placeholder-box strong {
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.placeholder-box p {
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 960px) {
+  .quick-modules-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   23. DARK MODE
+========================================= */
+
+html[data-theme="dark"] {
+  --primary: #60a5fa;
+  --primary-dark: #3b82f6;
+  --blue-light: #1e293b;
+  --green: #34d399;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #2a364d;
+  --background: #0f172a;
+  --white: #162033;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] body {
+  background: var(--background);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .summary-card,
+html[data-theme="dark"] .section-card,
+html[data-theme="dark"] .module-tabs,
+html[data-theme="dark"] .schedule-table,
+html[data-theme="dark"] .recap-table,
+html[data-theme="dark"] .calendar-cell,
+html[data-theme="dark"] .period-control select,
+html[data-theme="dark"] .calendar-member-filter,
+html[data-theme="dark"] .refresh-button {
+  background: var(--white);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .sidebar {
+  background: #0b1220;
+  border-right: 1px solid var(--border);
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: #1e293b;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .module-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .module-tab:hover {
+  background: #1e293b;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .quick-module-card,
+html[data-theme="dark"] .placeholder-box,
+html[data-theme="dark"] .recap-total-item {
+  background: #111a2d;
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .schedule-table thead th,
+html[data-theme="dark"] .schedule-table thead .sticky-column,
+html[data-theme="dark"] .recap-table th,
+html[data-theme="dark"] .calendar-weekday {
+  background: #1e2b42;
+  color: #dbeafe;
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .schedule-table .member-name,
+html[data-theme="dark"] .schedule-table tbody .sticky-column {
+  background: var(--white);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .schedule-table tbody tr:hover td,
+html[data-theme="dark"] .schedule-table tbody tr:hover .sticky-column,
+html[data-theme="dark"] .recap-table tbody tr:hover {
+  background-color: #1c2940;
+}
+
+html[data-theme="dark"] .member-number,
+html[data-theme="dark"] .calendar-date-number {
+  background: #22304a;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .date-name,
+html[data-theme="dark"] .calendar-member-label {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .calendar-cell-empty {
+  background: #0d1526;
+}
+
+html[data-theme="dark"] .calendar-cell-sat {
+  background: #141e31;
+}
+
+html[data-theme="dark"] .calendar-weekday.weekday-red,
+html[data-theme="dark"] .schedule-table .red-day {
+  background: #3b1720 !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .schedule-table .red-day .date-name {
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .schedule-table .holiday-cell,
+html[data-theme="dark"] .calendar-cell-red {
+  background: #291620 !important;
+}
+
+html[data-theme="dark"] .calendar-cell-red .calendar-date-number,
+html[data-theme="dark"] .calendar-holiday-tag {
+  background: #4c1d28;
+  color: #fecaca;
+}
+
+html[data-theme="dark"] .shift-select.status-empty {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .shift-select.status-on,
+html[data-theme="dark"] .recap-on {
+  background: #123828;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .shift-select.status-off,
+html[data-theme="dark"] .recap-off {
+  background: #421822;
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .shift-select.status-izin {
+  background: #2e1f47;
+  color: #d8b4fe;
+}
+
+html[data-theme="dark"] .shift-select.status-sb {
+  background: #172e4f;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .shift-select.status-ns {
+  background: #3d2c10;
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .shift-select.status-night {
+  background: #293548;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .icon-blue { background: #172e4f; color: #60a5fa; }
+html[data-theme="dark"] .icon-green { background: #123828; color: #34d399; }
+html[data-theme="dark"] .icon-red { background: #421822; color: #f87171; }
+html[data-theme="dark"] .icon-purple { background: #2e1f47; color: #c084fc; }
+
+html[data-theme="dark"] .editable-label,
+html[data-theme="dark"] .readonly-label {
+  background: #123828;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .coming-soon-label {
+  background: #2e1f47;
+  color: #d8b4fe;
+}
+
+html[data-theme="dark"] .report-info {
+  background: #152238;
+  border-color: #253858;
+}
+
+html[data-theme="dark"] .report-info-icon {
+  background: #1d3557;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .report-info-text strong {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .report-info-text span {
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .message.info {
+  background: #152844;
+  border-color: #254a7d;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .message.success {
+  background: #123325;
+  border-color: #1f5c41;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .message.error {
+  background: #3b1720;
+  border-color: #6e2433;
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .loading-spinner {
+  border-color: #2a364d;
+  border-top-color: #60a5fa;
+}
+
+/* =========================================
+   24. KELOLA ANGGOTA (BUTTON & MODAL)
+========================================= */
+
+.manage-members-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--primary);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.18s, color 0.18s;
+}
+
+.manage-members-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.58);
+}
+
+.modal-backdrop.show {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 540px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--text);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 {
+  margin: 0 0 3px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.modal-header small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  background: var(--blue-light);
+  color: var(--text);
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.modal-note {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.add-member-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.add-member-form input,
+.member-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.add-member-form input:focus,
+.member-name-input:focus {
+  border-color: var(--primary);
+}
+
+.btn-primary {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 7px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.modal-message {
+  display: none;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.modal-message.info {
+  display: block;
+  background: #edf6ff;
+  border: 1px solid #b8d6fa;
+  color: #2457a7;
+}
+
+.modal-message.success {
+  display: block;
+  background: #eaf8ef;
+  border: 1px solid #b9e6ca;
+  color: #167443;
+}
+
+.modal-message.error {
+  display: block;
+  background: #fff0f1;
+  border: 1px solid #f1b9bf;
+  color: #bd2635;
+}
+
+html[data-theme="dark"] .modal-message.info {
+  background: #152844;
+  border-color: #254a7d;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .modal-message.success {
+  background: #123325;
+  border-color: #1f5c41;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .modal-message.error {
+  background: #3b1720;
+  border-color: #6e2433;
+  color: #fca5a5;
+}
+
+.member-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.member-manage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.btn-small {
+  padding: 7px 11px;
+  border: none;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-save {
+  background: #e4f6ec;
+  color: #147b49;
+}
+
+.btn-danger {
+  background: #ffe5e7;
+  color: #c62836;
+}
+
+.btn-small:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .btn-save {
+  background: #123828;
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .btn-danger {
+  background: #421822;
+  color: #fca5a5;
+}
+
+@media (max-width: 600px) {
+  .manage-members-btn {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .member-manage-row {
+    flex-wrap: wrap;
+  }
+
+  .member-name-input {
+    min-width: calc(100% - 40px);
+  }
+}
+
+/* Schedule & recap uses a roster-first layout instead of the dashboard card pattern. */
+.dashboard-content.schedule-recap-active > .page-header {
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.dashboard-content.schedule-recap-active > .page-header .page-title {
+  display: none;
+}
+
+.schedule-module-heading {
+  margin-bottom: 18px;
+}
+
+.schedule-module-heading h1 {
+  margin: 0 0 5px;
+  color: var(--text);
+  font-size: 25px;
+  line-height: 1.25;
+}
+
+.schedule-module-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.schedule-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+#moduleScheduleRecap .module-tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  scrollbar-width: thin;
+}
+
+#moduleScheduleRecap .module-tab {
+  flex: 0 0 auto;
+  min-height: 48px;
+  margin-bottom: -1px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#moduleScheduleRecap .module-tab:hover {
+  background: transparent;
+  color: var(--primary);
+}
+
+#moduleScheduleRecap .module-tab.active {
+  border-bottom-color: var(--primary);
+  background: transparent;
+  color: var(--primary-dark);
+}
+
+#moduleScheduleRecap .manage-members-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin: 0 0 4px;
+  border-color: var(--border);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+#moduleScheduleRecap .manage-members-btn:hover {
+  border-color: var(--primary);
+  background: var(--blue-light);
+  color: var(--primary-dark);
+}
+
+#moduleScheduleRecap .section-card {
+  margin-bottom: 0;
+  padding: 22px;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+#moduleScheduleRecap .section-heading {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+#moduleScheduleRecap .section-heading h2 {
+  margin: 0 0 5px;
+  color: var(--text);
+  font-size: 18px;
+}
+
+#moduleScheduleRecap .section-heading p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .calendar-member-filter {
+  min-width: 180px;
+  min-height: 44px;
+  border-color: var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .schedule-container {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+#moduleScheduleRecap .schedule-table-wrapper,
+#moduleScheduleRecap .calendar-grid-wrapper,
+#moduleScheduleRecap .table-wrapper {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+#moduleScheduleRecap .schedule-table {
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .schedule-table th,
+#moduleScheduleRecap .schedule-table td {
+  height: 48px;
+}
+
+#moduleScheduleRecap .schedule-table thead th,
+#moduleScheduleRecap .recap-table th {
+  background: #edf2f8;
+  color: #34445c;
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .schedule-table .member-column,
+#moduleScheduleRecap .schedule-table .member-name {
+  min-width: 190px;
+  width: 190px;
+  padding-left: 14px;
+}
+
+#moduleScheduleRecap .member-number {
+  width: auto;
+  height: auto;
+  margin-right: 10px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .schedule-table .date-column,
+#moduleScheduleRecap .schedule-table .schedule-cell {
+  min-width: 52px;
+  width: 52px;
+}
+
+#moduleScheduleRecap .shift-select {
+  min-height: 44px;
+  border-radius: 3px;
+}
+
+#moduleScheduleRecap .calendar-weekdays,
+#moduleScheduleRecap .calendar-grid {
+  grid-template-columns: repeat(7, minmax(132px, 1fr));
+  min-width: 924px;
+}
+
+#moduleScheduleRecap .calendar-weekday {
+  padding: 12px 8px;
+  background: #edf2f8;
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .calendar-cell {
+  min-height: 132px;
+  padding: 10px;
+}
+
+#moduleScheduleRecap .calendar-date-number {
+  min-width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+
+#moduleScheduleRecap .calendar-member-row {
+  min-height: 44px;
+  border-top: 1px solid var(--border);
+}
+
+#moduleScheduleRecap .calendar-member-label {
+  font-size: 11px;
+}
+
+#moduleScheduleRecap .cal-shift-select {
+  width: 54px !important;
+  min-width: 54px !important;
+  min-height: 44px !important;
+  font-size: 11px !important;
+}
+
+#moduleScheduleRecap .legend-wrapper {
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+
+#moduleScheduleRecap .legend-title,
+#moduleScheduleRecap .legend > span {
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .recap-table {
+  min-width: 700px;
+}
+
+#moduleScheduleRecap .recap-table th,
+#moduleScheduleRecap .recap-table td {
+  padding: 14px 12px;
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .recap-badge {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+}
+
+#moduleScheduleRecap .recap-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 30px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+#moduleScheduleRecap .recap-total-item {
+  min-width: 120px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#moduleScheduleRecap .recap-total-item span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#moduleScheduleRecap .recap-total-item strong {
+  color: var(--text);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-scroll-hint {
+  margin: 8px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#moduleScheduleRecap .shift-select.status-izin,
+#moduleScheduleRecap .shift-select.status-sb,
+#moduleScheduleRecap .shift-select.status-ns,
+#moduleScheduleRecap .shift-select.status-night {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+#moduleScheduleRecap .dot.izin,
+#moduleScheduleRecap .dot.sb,
+#moduleScheduleRecap .dot.ns,
+#moduleScheduleRecap .dot.night {
+  background: #64748b;
+}
+
+html[data-theme="dark"] #moduleScheduleRecap .shift-select.status-izin,
+html[data-theme="dark"] #moduleScheduleRecap .shift-select.status-sb,
+html[data-theme="dark"] #moduleScheduleRecap .shift-select.status-ns,
+html[data-theme="dark"] #moduleScheduleRecap .shift-select.status-night {
+  background: #243247;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] #moduleScheduleRecap .module-tab.active,
+html[data-theme="dark"] #moduleScheduleRecap .module-tab:hover {
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] #moduleScheduleRecap .schedule-table thead th,
+html[data-theme="dark"] #moduleScheduleRecap .schedule-table thead .sticky-column,
+html[data-theme="dark"] #moduleScheduleRecap .recap-table th,
+html[data-theme="dark"] #moduleScheduleRecap .calendar-weekday {
+  background: #1e2b42;
+  color: #dbeafe;
+}
+
+html[data-theme="dark"] #moduleScheduleRecap .calendar-member-row {
+  border-color: var(--border);
+}
+
+@media (max-width: 768px) {
+  .dashboard-content.schedule-recap-active > .page-header {
+    margin-bottom: 12px;
+  }
+
+  .schedule-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  #moduleScheduleRecap .module-tabs {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  #moduleScheduleRecap .module-tab {
+    min-height: 46px;
+    padding-right: 12px;
+    padding-left: 12px;
+    font-size: 12px;
+  }
+
+  #moduleScheduleRecap .manage-members-btn {
+    width: 100%;
+    margin: 0;
+  }
+
+  #moduleScheduleRecap .section-card {
+    padding: 17px 13px;
+  }
+
+  #moduleScheduleRecap .section-heading {
+    align-items: stretch;
+  }
+
+  #moduleScheduleRecap .calendar-member-filter {
+    width: 100%;
+  }
+
+  #moduleScheduleRecap .recap-scroll-hint {
+    margin: 0 0 8px;
+  }
+
+  #moduleScheduleRecap .recap-total {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 8px;
+  }
+
+  #moduleScheduleRecap .recap-total-item {
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #moduleScheduleRecap .module-tab {
+    transition: none;
+  }
+}
+</style>
+
+</head>
+
+<body>
+  <div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon" id="sidebarBrandFallback"><span>IT</span></div>
+        <div class="brand-logo-wrap" id="sidebarBrandLogoWrap" style="display: none;">
+          <img class="brand-logo" id="sidebarBrandLogo" alt="Logo JSI Resort Megamendung">
+        </div>
+        <div class="brand-text">
+          <strong>IT DEPARTMENT</strong>
+          <small>JSI Resort · Schedule Management</small>
+        </div>
+      </div>
+
+      <div class="sidebar-menu">
+        <span class="menu-heading">MENU UTAMA</span>
+
+        <a href="#dashboard" class="menu-item active" data-module="dashboard">
+          <span class="menu-icon">▦</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="#schedule-recap" class="menu-item" data-module="schedule-recap">
+          <span class="menu-icon">▤</span>
+          <span>Jadwal &amp; Rekap</span>
+        </a>
+
+        <a href="#inventory" class="menu-item" data-module="inventory">
+          <span class="menu-icon">◫</span>
+          <span>Inventaris IT</span>
+          <span class="menu-badge">Soon</span>
+        </a>
+
+        <a href="#daily-activity" class="menu-item" data-module="daily-activity">
+          <span class="menu-icon">✎</span>
+          <span>Daily Activity</span>
+        </a>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-status">
+          <span class="status-indicator"></span>
+          <div>
+            <strong>System Online</strong>
+            <small>Google Sheets Connected</small>
+          </div>
+        </div>
+        <small class="sidebar-version">IT Schedule Dashboard</small>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-wrapper">
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="sidebarToggle"
+            class="sidebar-toggle" aria-label="Buka menu">☰</button>
+
+          <div class="breadcrumb">
+            <span>IT Department</span>
+            <span class="breadcrumb-divider">/</span>
+            <strong id="breadcrumbCurrent">Dashboard</strong>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="themeToggle" class="theme-toggle"
+            aria-label="Ganti mode gelap atau terang" title="Ganti tema">
+            <span class="theme-icon" id="themeIcon">🌙</span>
+            <span class="theme-label" id="themeLabel">Gelap</span>
+          </button>
+
+          <div class="connection-status">
+            <span class="status-indicator"></span>
+            <span>Terhubung</span>
+          </div>
+
+          <div class="user-profile">
+            <div class="user-avatar">IT</div>
+            <div class="user-info">
+              <strong>IT Support</strong>
+              <small>Administrator</small>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD CONTENT -->
+      <main class="dashboard-content" id="dashboard">
+
+        <!-- PAGE HEADER -->
+        <section class="page-header">
+          <div class="page-title">
+            <span class="eyebrow">OVERVIEW</span>
+            <h1>Dashboard Jadwal Tim</h1>
+            <p>Monitoring jadwal kerja dan rekap anggota IT Department JSI Resort.</p>
+          </div>
+
+          <div class="period-control">
+            <label for="monthSelect">Periode Jadwal</label>
+            <select id="monthSelect">
+              <option value="2026-12">Desember 2026</option>
+              <option value="2027-01">Januari 2027</option>
+              <option value="2027-02">Februari 2027</option>
+              <option value="2027-03">Maret 2027</option>
+              <option value="2027-04">April 2027</option>
+              <option value="2027-05">Mei 2027</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- SUMMARY CARDS (Dashboard) -->
+        <section class="summary-grid module-panel active" id="summary" data-module-panel="dashboard">
+
+          <div class="summary-card">
+            <div class="summary-card-top">
+              <span class="summary-label">Anggota Tim</span>
+              <span class="summary-icon icon-blue">♙</span>
+            </div>
+            <strong id="totalTeam">0</strong>
+            <div class="summary-description">Anggota utama tim</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-card-top">
+              <span class="summary-label">Total ON</span>
+              <span class="summary-icon icon-green">✓</span>
+            </div>
+            <strong id="totalOn">0</strong>
+            <div class="summary-description">Jadwal masuk kerja</div>
+          </div>
+
+          <div class="summary-card off-card">
+            <div class="summary-card-top">
+              <span class="summary-label">Total OFF</span>
+              <span class="summary-icon icon-red">◷</span>
+            </div>
+            <strong id="totalOff">0</strong>
+            <div class="summary-description">Jadwal libur</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-card-top">
+              <span class="summary-label">Izin / Lainnya</span>
+              <span class="summary-icon icon-purple">▣</span>
+            </div>
+            <strong id="totalOther">0</strong>
+            <div class="summary-description">I, SB, NS, dan status tambahan</div>
+          </div>
+
+        </section>
+
+        <!-- DASHBOARD QUICK MODULES -->
+        <section class="section-card module-panel active" id="dashboardOverview" data-module-panel="dashboard">
+          <div class="section-heading">
+            <div>
+              <span class="section-eyebrow">RINGKASAN MODUL</span>
+              <h2>Akses Cepat Departemen IT</h2>
+              <p>Pilih modul untuk mengelola jadwal tim, melihat rekap, atau menyiapkan data inventaris perangkat IT.</p>
+            </div>
+          </div>
+
+          <div class="quick-modules-grid">
+            <button type="button" class="quick-module-card" data-goto-module="schedule-recap" data-goto-tab="table">
+              <span class="quick-module-icon icon-blue">▤</span>
+              <div>
+                <strong>Jadwal &amp; Rekap Tim</strong>
+                <small>Kalender bulanan, tabel harian, rekap otomatis, serta ekspor PDF/Excel.</small>
+              </div>
+            </button>
+
+            <button type="button" class="quick-module-card" data-goto-module="schedule-recap" data-goto-tab="recap">
+              <span class="quick-module-icon icon-green">▥</span>
+              <div>
+                <strong>Rekap Anggota</strong>
+                <small>Ringkasan jumlah ON, OFF, Izin, Standby, dan Shift Malam per personel.</small>
+              </div>
+            </button>
+
+            <button type="button" class="quick-module-card" data-goto-module="inventory">
+              <span class="quick-module-icon icon-purple">◫</span>
+              <div>
+                <strong>Inventaris IT</strong>
+                <small>Pendataan perangkat PC, jaringan, printer, lokasi, dan status aset (Segera Hadir).</small>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- MODULE: JADWAL & REKAP -->
+        <div class="module-panel" id="moduleScheduleRecap" data-module-panel="schedule-recap">
+          <header class="schedule-module-heading">
+            <div>
+              <h1>Jadwal &amp; Rekap</h1>
+              <p>Atur shift anggota atau periksa jumlah jadwal untuk periode yang dipilih.</p>
+            </div>
+          </header>
+
+          <div class="schedule-toolbar">
+            <div class="module-tabs" role="tablist" aria-label="Tampilan Jadwal dan Rekap">
+              <button type="button" id="scheduleTableTab" class="module-tab active" data-tab="table" role="tab" aria-selected="true" aria-controls="schedule" tabindex="0">Jadwal</button>
+                <button type="button" id="scheduleCalendarTab" class="module-tab" data-tab="calendar" role="tab" aria-selected="false" aria-controls="schedule" tabindex="-1">Kalender</button>
+                <button type="button" id="scheduleRecapTab" class="module-tab" data-tab="recap" role="tab" aria-selected="false" aria-controls="recap" tabindex="-1">Rekap anggota</button>
+                <button type="button" id="scheduleReportTab" class="module-tab" data-tab="report" role="tab" aria-selected="false" aria-controls="report" tabindex="-1">Laporan</button>
+            </div>
+            <button type="button" id="manageMembersButton" class="manage-members-btn">
+              Kelola anggota
+            </button>
+          </div>
+
+          <!-- SCHEDULE SECTION (Tab: calendar / table) -->
+          <section class="section-card tab-panel active" id="schedule" data-tab-panel="schedule" role="tabpanel" aria-labelledby="scheduleTableTab">
+            <div class="section-heading">
+              <div>
+                <h2>Jadwal kerja</h2>
+                <p>Pilih shift pada kolom tanggal untuk mengubah jadwal anggota.</p>
+              </div>
+
+              <div class="section-heading-right">
+                <select id="calendarMemberFilter" class="calendar-member-filter" aria-label="Filter anggota">
+                  <option value="all">Semua Anggota</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="scheduleContainer" class="schedule-container" aria-live="polite">
+              <div class="loading">
+                <div class="loading-spinner"></div>
+                <span>Memuat jadwal...</span>
+              </div>
+            </div>
+            <p class="schedule-scroll-hint">Geser jadwal ke samping untuk melihat semua tanggal.</p>
+
+            <!-- LEGEND -->
+            <div class="legend-wrapper">
+              <span class="legend-title">Keterangan:</span>
+              <div class="legend">
+                <span><i class="dot on"></i> ON</span>
+                <span><i class="dot off"></i> OFF</span>
+                <span><i class="dot izin"></i> I</span>
+                <span><i class="dot sb"></i> SB</span>
+                <span><i class="dot ns"></i> NS</span>
+                <span><i class="dot night"></i> 1</span>
+                <span class="red-day-legend">
+                  <i class="red-day-dot"></i>
+                  Hari Minggu / Libur
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- RECAP SECTION (Tab: recap) -->
+          <section class="section-card tab-panel" id="recap" data-tab-panel="recap" role="tabpanel" aria-labelledby="scheduleRecapTab">
+            <div class="section-heading">
+              <div>
+                <h2>Rekap anggota</h2>
+                <p>Jumlah setiap jenis jadwal untuk periode yang dipilih.</p>
+              </div>
+            </div>
+
+            <p class="schedule-scroll-hint recap-scroll-hint">Geser tabel ke samping untuk melihat semua jenis jadwal.</p>
+            <div class="table-wrapper">
+              <table class="recap-table" aria-label="Rekap jadwal per anggota">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Nama Anggota</th>
+                    <th>Total ON</th>
+                    <th>Total OFF</th>
+                    <th>I</th>
+                    <th>SB</th>
+                    <th>NS</th>
+                    <th>1 / Lainnya</th>
+                  </tr>
+                </thead>
+
+                <tbody id="recapBody">
+                  <tr>
+                    <td colspan="8" class="empty-state">
+                      Memuat rekap anggota...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- RECAP TOTAL -->
+            <div class="recap-total">
+              <div class="recap-total-item">
+                <span>Total ON Tim</span>
+                <strong id="recapTotalOn">0</strong>
+              </div>
+
+              <div class="recap-total-item">
+                <span>Total OFF Tim</span>
+                <strong id="recapTotalOff">0</strong>
+              </div>
+
+              <div class="recap-total-item">
+                <span>Total Anggota</span>
+                <strong id="recapTotalMembers">0</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- REPORT DOWNLOAD SECTION (Tab: report) -->
+          <section class="section-card report-section tab-panel" id="report" data-tab-panel="report" role="tabpanel" aria-labelledby="scheduleReportTab">
+            <div class="section-heading">
+              <div>
+                <h2>Unduh laporan</h2>
+                <p>Unduh laporan jadwal dan rekap anggota berdasarkan periode yang dipilih.</p>
+              </div>
+            </div>
+
+            <div class="report-info">
+              <div class="report-info-icon">⇩</div>
+              <div class="report-info-text">
+                <strong>Laporan Jadwal Tim IT, JSI Resort</strong>
+                <span id="reportPeriod">Periode: Desember 2026</span>
+                <small>
+                  Termasuk jadwal kerja, rekap anggota, statistik tim,
+                  dan ruang tanda tangan.
+                </small>
+              </div>
+            </div>
+
+            <div class="report-actions">
+              <button type="button" id="downloadPdfButton"
+                class="download-button pdf-button">
+                <span class="download-icon">PDF</span>
+                <span class="download-text">
+                  <strong>Unduh PDF</strong>
+                  <small>Dokumen untuk dicetak</small>
+                </span>
+              </button>
+
+              <button type="button" id="downloadExcelButton"
+                class="download-button excel-button">
+                <span class="download-icon">XLS</span>
+                <span class="download-text">
+                  <strong>Unduh Excel</strong>
+                  <small>Data untuk diolah kembali</small>
+                </span>
+              </button>
+            </div>
+
+            <div class="signature-note">
+              <span>✎</span>
+              Laporan dilengkapi kolom tanda tangan Head of Department IT
+              dan Human Capital.
+            </div>
+          </section>
+        </div>
+
+<!-- =========================================
+   MODULE: DAILY ACTIVITY (include in Index.html)
+   Simpan file ini di Apps Script sebagai: DailyActivityUI.html
+========================================= -->
+<div class="module-panel" id="dailyActivity" data-module-panel="daily-activity">
+
+  <section class="da-overview" aria-labelledby="daPageTitle">
+    <div class="da-overview-copy">
+      <h2 id="daPageTitle">Daily Activity</h2>
+      <p>Catat pekerjaan tim dan lihat tindak lanjutnya di daftar bawah.</p>
+    </div>
+
+    <div class="da-follow-up" aria-live="polite">
+      <div>
+        <span>Perlu tindak lanjut</span>
+        <small id="daStatOpenDetail">0 Proses · 0 Pending</small>
+      </div>
+      <strong id="daStatOpen">0</strong>
+    </div>
+  </section>
+
+  <section class="da-panel" aria-labelledby="daFormTitle">
+    <div class="da-section-heading">
+      <div>
+        <h3 id="daFormTitle">Catat pekerjaan</h3>
+        <p>Isi kolom bertanda * terlebih dulu.</p>
+      </div>
+      <button type="button" id="daResetFormBtn" class="da-button da-button-secondary" style="display:none;">
+        Batal Edit
+      </button>
+    </div>
+
+    <form id="daForm" class="da-form">
+      <input type="hidden" id="daEditId" value="">
+
+      <fieldset class="da-form-group">
+        <legend>1. Waktu dan petugas</legend>
+        <div class="da-form-grid da-form-grid-context">
+          <div class="da-field">
+            <label for="daDate">Tanggal *</label>
+            <input type="date" id="daDate" required>
+          </div>
+
+          <div class="da-field">
+            <label for="daTime">Jam</label>
+            <input type="time" id="daTime">
+          </div>
+
+          <div class="da-field">
+            <label for="daPic">Nama PIC *</label>
+            <select id="daPic" required>
+              <option value="">Memuat anggota...</option>
+            </select>
+          </div>
+
+          <div class="da-field">
+            <label for="daShift">Shift</label>
+            <select id="daShift"></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="da-form-group">
+        <legend>2. Pekerjaan</legend>
+        <div class="da-form-grid da-form-grid-details">
+          <div class="da-field da-field-wide">
+            <label for="daActivity">Aktivitas atau kendala *</label>
+            <textarea id="daActivity" rows="3" required placeholder="Contoh: Reset access point lantai 2 karena koneksi Wi-Fi terputus"></textarea>
+          </div>
+
+          <div class="da-field">
+            <label for="daType">Jenis aktivitas</label>
+            <select id="daType"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daCategory">Kategori</label>
+            <select id="daCategory"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daLocation">Lokasi atau area</label>
+            <input type="text" id="daLocation" placeholder="Contoh: Lobby atau Resto">
+          </div>
+
+          <div class="da-field">
+            <label for="daDepartment">Departemen peminta</label>
+            <select id="daDepartment"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daStatus">Status pekerjaan</label>
+            <select id="daStatus"></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="da-form-group da-form-group-last">
+        <legend>3. Tindak lanjut dan lampiran</legend>
+        <div class="da-form-grid da-form-grid-notes">
+          <div class="da-field">
+            <label for="daNotes">Catatan tindak lanjut</label>
+            <textarea id="daNotes" rows="3" aria-describedby="daNotesHelp" placeholder="Tulis langkah berikutnya jika pekerjaan belum selesai"></textarea>
+            <small id="daNotesHelp" class="da-field-help">Wajib diisi jika status Pending.</small>
+          </div>
+
+          <div class="da-field">
+            <label for="daFile">Lampiran (opsional, maksimal 8 MB)</label>
+            <input type="file" id="daFile" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip">
+            <div id="daFileInfo" class="da-file-info"></div>
+            <div id="daExistingDoc" class="da-existing-doc" style="display:none;">
+              <a id="daExistingDocLink" href="#" target="_blank" rel="noopener">Buka lampiran saat ini</a>
+              <button type="button" id="daRemoveDocBtn" class="da-action-btn da-action-del">Hapus lampiran</button>
+            </div>
+            <input type="hidden" id="daRemoveDocFlag" value="0">
+            <input type="hidden" id="daExistingDocUrl" value="">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="da-form-actions">
+        <span id="daFormFeedback" class="da-feedback" role="status" aria-live="polite"></span>
+        <button type="submit" id="daSubmitBtn" class="da-btn-primary">
+          Simpan catatan
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="da-panel da-history" aria-labelledby="daHistoryTitle">
+    <div class="da-section-heading da-history-heading">
+      <div>
+        <h3 id="daHistoryTitle">Daftar aktivitas</h3>
+        <p id="daListSubtitle" role="status" aria-live="polite">Aktivitas terbaru tampil lebih dulu.</p>
+      </div>
+
+      <div class="da-export-actions">
+        <button type="button" id="daExportPdfBtn" class="da-button da-button-secondary">Unduh PDF</button>
+        <button type="button" id="daExportExcelBtn" class="da-button da-button-secondary">Unduh Excel</button>
+        <button type="button" id="daRefreshBtn" class="da-button da-button-secondary">Refresh data</button>
+      </div>
+    </div>
+
+    <div class="da-filter-bar">
+      <label class="da-filter-field">
+        <span>Bulan</span>
+        <select id="daFilterMonth">
+          <option value="all">Semua bulan</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>PIC</span>
+        <select id="daFilterPic">
+          <option value="all">Semua PIC</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>Kategori</span>
+        <select id="daFilterCategory">
+          <option value="all">Semua kategori</option>
+        </select>
+      </label>
+      <label class="da-filter-field">
+        <span>Status</span>
+        <select id="daFilterStatus">
+          <option value="all">Semua status</option>
+        </select>
+      </label>
+      <label class="da-filter-field da-filter-search">
+        <span>Cari aktivitas</span>
+        <input type="search" id="daFilterSearch" placeholder="Lokasi, kendala, catatan">
+      </label>
+    </div>
+
+    <div id="daTableBody" class="da-entry-list" role="list">
+      <p class="da-state" role="status">Buka menu Daily Activity untuk memuat data.</p>
+    </div>
+  </section>
+</div>
+
+<style>
+/* Navy headings and numbered form groups keep this work log familiar and easy to follow. Dials 1/2/1. */
+#dailyActivity {
+  --da-ink: #20354d;
+  --da-muted: #475569;
+  --da-line: #b6c1ce;
+  --da-input-border: #64748b;
+}
+
+.da-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 0.42fr);
+  gap: 20px 36px;
+  align-items: end;
+  padding: 2px 0 20px;
+}
+
+.da-overview-copy h2 {
+  margin: 0 0 6px;
+  color: var(--da-ink);
+  font-size: clamp(25px, 2.4vw, 30px);
+  line-height: 1.15;
+}
+
+.da-overview-copy > p,
+.da-section-heading > div > p:last-child {
+  color: var(--da-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.da-kicker {
+  margin: 0 0 8px;
+  color: var(--da-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.da-follow-up {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 2px;
+}
+
+.da-follow-up div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.da-follow-up span {
+  color: var(--da-muted);
+  font-size: 13px;
+}
+
+.da-follow-up small {
+  color: var(--da-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.da-follow-up strong {
+  color: var(--da-ink);
+  font-size: 24px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.da-panel {
+  margin-bottom: 16px;
+  padding: 22px;
+  border: 1px solid var(--da-line);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.da-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.da-section-heading h3 {
+  margin: 0 0 5px;
+  color: var(--da-ink);
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.da-form-group {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 15px 0 0;
+  border: 0;
+  border-top: 1px solid var(--da-line);
+}
+
+.da-form-group legend {
+  padding: 0 10px 0 0;
+  color: var(--da-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.da-form-group-last {
+  margin-bottom: 14px;
+}
+
+.da-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.da-form-grid-context {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.da-form-grid-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.da-form-grid-notes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.da-form-group > .da-form-grid {
+  margin-bottom: 0;
+}
+
+.da-field-wide {
+  grid-column: 1 / -1;
+}
+
+.da-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.da-field label {
+  color: var(--da-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.da-field input,
+.da-field select,
+.da-field textarea,
+.da-filter-bar input,
+.da-filter-bar select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--da-input-border);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.da-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.da-field-help {
+  color: var(--da-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.da-field input:focus-visible,
+.da-field select:focus-visible,
+.da-field textarea:focus-visible,
+.da-filter-bar input:focus-visible,
+.da-filter-bar select:focus-visible,
+.da-button:focus-visible,
+.da-btn-primary:focus-visible,
+.da-action-btn:focus-visible,
+.da-doc-link:focus-visible {
+  outline: 3px solid #2457a7;
+  outline-offset: 2px;
+}
+
+.da-file-info {
+  color: var(--da-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.da-existing-doc {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.da-existing-doc a,
+.da-doc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #174a87;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.da-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.da-feedback {
+  min-height: 20px;
+  color: var(--da-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.da-feedback.ok { color: #166534; }
+.da-feedback.err { color: #991b1b; }
+
+.da-button,
+.da-btn-primary,
+.da-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--da-input-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--da-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.da-button:hover,
+.da-action-btn:hover {
+  border-color: var(--da-ink);
+  background: rgba(36, 87, 167, 0.08);
+}
+
+.da-button:active,
+.da-action-btn:active {
+  background: rgba(36, 87, 167, 0.16);
+}
+
+.da-button:disabled,
+.da-btn-primary:disabled,
+.da-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.da-btn-primary {
+  min-width: 150px;
+  border-color: #19427f;
+  background: #19427f;
+  color: #fff;
+}
+
+.da-btn-primary:hover {
+  border-color: #12335f;
+  background: #12335f;
+}
+
+.da-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.da-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr)) minmax(200px, 1.5fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.da-filter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.da-filter-field > span {
+  color: var(--da-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.da-filter-field input:hover:not(:disabled),
+.da-filter-field select:hover:not(:disabled),
+.da-field input:hover:not(:disabled),
+.da-field select:hover:not(:disabled),
+.da-field textarea:hover:not(:disabled) {
+  border-color: var(--da-ink);
+}
+
+.da-filter-field input:active:not(:disabled),
+.da-filter-field select:active:not(:disabled),
+.da-field input:active:not(:disabled),
+.da-field select:active:not(:disabled),
+.da-field textarea:active:not(:disabled) {
+  background-color: var(--blue-light);
+}
+
+.da-filter-field input:disabled,
+.da-filter-field select:disabled,
+.da-field input:disabled,
+.da-field select:disabled,
+.da-field textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.da-entry-list {
+  border-top: 1px solid var(--da-line);
+}
+
+.da-entry {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--da-line);
+}
+
+.da-entry-date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.da-entry-date time {
+  color: var(--da-ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.da-entry-date span {
+  color: var(--da-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.da-entry-main {
+  min-width: 0;
+}
+
+.da-entry-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.da-entry-heading h4 {
+  margin: 0;
+  color: var(--da-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.da-status {
+  flex: 0 0 auto;
+  padding: 3px 0 3px 8px;
+  border-left: 2px solid currentColor;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.da-status-selesai { color: #166534; }
+.da-status-proses { color: #854d0e; }
+.da-status-pending { color: #991b1b; }
+
+.da-entry-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-entry-meta li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--da-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.da-meta-label {
+  color: var(--da-muted);
+  font-size: 11px;
+}
+
+.da-entry-notes {
+  margin: 9px 0 0;
+  color: var(--da-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.da-entry-notes .da-meta-label {
+  margin-right: 5px;
+  font-weight: 700;
+}
+
+.da-entry-doc {
+  margin-top: 3px;
+}
+
+.da-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.da-action-del {
+  color: #991b1b;
+}
+
+.da-action-del:hover {
+  border-color: #991b1b;
+  background: #fff1f2;
+}
+
+.da-state {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--da-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.da-state-error {
+  color: #991b1b;
+}
+
+.da-state-action {
+  margin-top: 10px;
+}
+
+html[data-theme="dark"] #dailyActivity {
+  --da-ink: #e2e8f0;
+  --da-muted: #cbd5e1;
+  --da-line: #536176;
+  --da-input-border: #718096;
+}
+
+html[data-theme="dark"] .da-feedback.ok,
+html[data-theme="dark"] .da-status-selesai { color: #86efac; }
+html[data-theme="dark"] .da-feedback.err,
+html[data-theme="dark"] .da-status-pending,
+html[data-theme="dark"] .da-action-del { color: #fca5a5; }
+html[data-theme="dark"] .da-status-proses { color: #fcd34d; }
+html[data-theme="dark"] .da-existing-doc a,
+html[data-theme="dark"] .da-doc-link { color: #93c5fd; }
+html[data-theme="dark"] .da-action-del:hover {
+  border-color: #fca5a5;
+  background: #421822;
+}
+html[data-theme="dark"] .da-field input:focus-visible,
+html[data-theme="dark"] .da-field select:focus-visible,
+html[data-theme="dark"] .da-field textarea:focus-visible,
+html[data-theme="dark"] .da-filter-bar input:focus-visible,
+html[data-theme="dark"] .da-filter-bar select:focus-visible,
+html[data-theme="dark"] .da-button:focus-visible,
+html[data-theme="dark"] .da-btn-primary:focus-visible,
+html[data-theme="dark"] .da-action-btn:focus-visible,
+html[data-theme="dark"] .da-doc-link:focus-visible {
+  outline-color: #93c5fd;
+}
+
+@media (max-width: 1050px) {
+  .da-form-grid-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-form-grid-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-filter-bar input { grid-column: 1 / -1; }
+  .da-section-heading { align-items: flex-start; }
+  .da-history-heading { flex-direction: column; }
+}
+
+@media (max-width: 900px) {
+  .da-entry { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .da-entry-date { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+}
+
+@media (max-width: 700px) {
+  .da-overview { grid-template-columns: 1fr; gap: 16px; }
+  .da-follow-up { justify-content: flex-start; }
+  .da-panel { padding: 18px; }
+  .da-form-grid,
+  .da-form-grid-context,
+  .da-form-grid-notes,
+  .da-form-grid-details,
+  .da-filter-bar { grid-template-columns: minmax(0, 1fr); }
+  .da-filter-bar input { grid-column: auto; }
+  .da-field-wide { grid-column: auto; }
+  .da-entry-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .da-entry-heading { flex-wrap: wrap; }
+  .da-entry-actions { justify-content: flex-start; }
+  .da-export-actions { width: 100%; }
+  .da-export-actions .da-button { flex: 1 1 120px; }
+  .da-form-actions { align-items: stretch; flex-direction: column; }
+  .da-btn-primary { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .da-button,
+  .da-action-btn { transition: none; }
+}
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  const daEl = id => document.getElementById(id);
+  let daItems = [];
+  let daInitialized = false;
+  let daSearchTimer = null;
+
+  function daEsc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function daFmtDate(d) {
+    const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (d || '-');
+  }
+
+  function daFillSelect(selectId, list, placeholderLabel, placeholderValue) {
+    const el = daEl(selectId);
+    if (!el) return;
+    const prev = el.value;
+    const pVal = placeholderValue !== undefined ? placeholderValue : 'all';
+    let html = placeholderLabel ? '<option value="' + daEsc(pVal) + '">' + daEsc(placeholderLabel) + '</option>' : '';
+    (list || []).forEach(v => {
+      html += '<option value="' + daEsc(v) + '">' + daEsc(v) + '</option>';
+    });
+    el.innerHTML = html;
+    if (prev && Array.from(el.options).some(o => o.value === prev)) {
+      el.value = prev;
+    } else if (placeholderLabel) {
+      el.value = pVal;
+    }
+  }
+
+  function daFeedback(msg, isError) {
+    const el = daEl('daFormFeedback');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'da-feedback ' + (msg ? (isError ? 'err' : 'ok') : '');
+  }
+
+  function daGetFilters() {
+    return {
+      month: (daEl('daFilterMonth') && daEl('daFilterMonth').value) || 'all',
+      pic: (daEl('daFilterPic') && daEl('daFilterPic').value) || 'all',
+      category: (daEl('daFilterCategory') && daEl('daFilterCategory').value) || 'all',
+      status: (daEl('daFilterStatus') && daEl('daFilterStatus').value) || 'all',
+      search: (daEl('daFilterSearch') && daEl('daFilterSearch').value.trim()) || ''
+    };
+  }
+
+  function daResetForm(options) {
+    const opts = options || {};
+    daEl('daEditId').value = '';
+    daEl('daFormTitle').textContent = 'Catat pekerjaan';
+    daEl('daSubmitBtn').textContent = 'Simpan catatan';
+    daEl('daResetFormBtn').style.display = 'none';
+    daEl('daLocation').value = '';
+    daEl('daActivity').value = '';
+    daEl('daNotes').value = '';
+    if (daEl('daPic')) daEl('daPic').value = '';
+    if (daEl('daShift')) daEl('daShift').value = '';
+    if (daEl('daType')) daEl('daType').value = '';
+    if (daEl('daCategory')) daEl('daCategory').value = '';
+    if (daEl('daDepartment')) daEl('daDepartment').value = '';
+    if (daEl('daStatus')) daEl('daStatus').value = '';
+    if (daEl('daFile')) daEl('daFile').value = '';
+    if (daEl('daFileInfo')) daEl('daFileInfo').textContent = '';
+    if (daEl('daExistingDoc')) daEl('daExistingDoc').style.display = 'none';
+    if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '0';
+    if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = '';
+    if (opts.today) daEl('daDate').value = opts.today;
+    if (opts.nowTime) daEl('daTime').value = opts.nowTime;
+  }
+
+  function daRender(res) {
+    const opts = res.options || {};
+    daItems = Array.isArray(res.items) ? res.items : [];
+
+    if (!daInitialized) {
+      daFillSelect('daPic', opts.members, '-- Pilih Nama PIC --', '');
+      daFillSelect('daShift', opts.shifts, '-- Pilih Shift --', '');
+      daFillSelect('daType', opts.types, '-- Pilih Jenis Aktivitas --', '');
+      daFillSelect('daCategory', opts.categories, '-- Pilih Kategori --', '');
+      daFillSelect('daDepartment', opts.departments, '-- Pilih Dept. Peminta --', '');
+      daFillSelect('daStatus', opts.statuses, '-- Pilih Status --', '');
+      daFillSelect('daFilterPic', opts.members, 'Semua PIC');
+      daFillSelect('daFilterCategory', opts.categories, 'Semua Kategori');
+      daFillSelect('daFilterStatus', opts.statuses, 'Semua Status');
+      if (opts.today && !daEl('daDate').value) daEl('daDate').value = opts.today;
+      if (opts.nowTime && !daEl('daTime').value) daEl('daTime').value = opts.nowTime;
+      daInitialized = true;
+    } else if (opts.members && opts.members.length) {
+      daFillSelect('daPic', opts.members, '-- Pilih Nama PIC --', '');
+      daFillSelect('daFilterPic', opts.members, 'Semua PIC');
+    }
+
+    daFillSelect('daFilterMonth', res.availableMonths || [], 'Semua Bulan');
+
+    const st = res.stats || {};
+    daEl('daStatOpen').textContent = (Number(st.progress) || 0) + (Number(st.pending) || 0);
+    daEl('daStatOpenDetail').textContent = (st.progress || 0) + ' Proses · ' + (st.pending || 0) + ' Pending';
+    daEl('daListSubtitle').textContent = 'Diperbarui ' + (res.updatedAt || '-') + ' · ' + daItems.length + ' aktivitas';
+
+    const list = daEl('daTableBody');
+    list.setAttribute('aria-busy', 'false');
+    if (daItems.length === 0) {
+      list.innerHTML =
+        '<div class="da-state" role="status">' +
+          '<p>Belum ada aktivitas pada filter ini. Ubah filter atau tambahkan catatan baru.</p>' +
+          '<a class="da-doc-link" href="#daForm">Tambah catatan</a>' +
+        '</div>';
+      return;
+    }
+
+    list.innerHTML = daItems.map(item => {
+      const k = String(item.status || '').toLowerCase();
+      const statusClass = k === 'selesai' ? 'da-status-selesai' : (k === 'proses' ? 'da-status-proses' : 'da-status-pending');
+      const docUrl = /^https:\/\//i.test(String(item.docUrl || ''))
+        ? String(item.docUrl)
+        : '';
+      const docHtml = docUrl
+        ? '<a class="da-doc-link" href="' + daEsc(docUrl) + '" target="_blank" rel="noopener">Buka dokumentasi</a>'
+        : '';
+      const notesHtml = item.notes
+        ? '<p class="da-entry-notes"><span class="da-meta-label">Tindak lanjut</span>' + daEsc(item.notes) + '</p>'
+        : '';
+      return '<article class="da-entry" role="listitem">' +
+        '<div class="da-entry-date">' +
+          '<time datetime="' + daEsc(item.date) + '">' + daEsc(daFmtDate(item.date)) + '</time>' +
+          '<span>' + daEsc(item.time || '') + '</span>' +
+          '<span>' + daEsc(item.id) + '</span>' +
+        '</div>' +
+        '<div class="da-entry-main">' +
+          '<div class="da-entry-heading">' +
+            '<h4>' + daEsc(item.activity) + '</h4>' +
+            '<span class="da-status ' + statusClass + '">' + daEsc(item.status) + '</span>' +
+          '</div>' +
+          '<ul class="da-entry-meta">' +
+            '<li><span class="da-meta-label">PIC</span><span>' + daEsc(item.pic) + '</span></li>' +
+            '<li><span class="da-meta-label">Kategori</span><span>' + daEsc(item.category) + '</span></li>' +
+            '<li><span class="da-meta-label">Jenis</span><span>' + daEsc(item.type) + '</span></li>' +
+            '<li><span class="da-meta-label">Lokasi</span><span>' + daEsc(item.location || '-') + '</span></li>' +
+            '<li><span class="da-meta-label">Departemen</span><span>' + daEsc(item.department || '-') + '</span></li>' +
+            '<li><span class="da-meta-label">Shift</span><span>' + daEsc(item.shift || '-') + '</span></li>' +
+          '</ul>' +
+          notesHtml +
+          (docHtml ? '<div class="da-entry-doc">' + docHtml + '</div>' : '') +
+        '</div>' +
+        '<div class="da-entry-actions">' +
+          '<button type="button" class="da-action-btn" data-action="edit" data-id="' + daEsc(item.id) + '">Edit</button>' +
+          '<button type="button" class="da-action-btn da-action-del" data-action="delete" data-id="' + daEsc(item.id) + '">Hapus</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function loadDailyActivities() {
+    const list = daEl('daTableBody');
+    if (!list) return;
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = '<p class="da-state" role="status">Memuat aktivitas...</p>';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        list.setAttribute('aria-busy', 'false');
+        if (!res || !res.success) {
+          list.innerHTML =
+            '<div class="da-state da-state-error" role="alert">' +
+              '<p>' + daEsc((res && res.message) || 'Gagal memuat data aktivitas.') + '</p>' +
+              '<button type="button" class="da-button da-state-action" data-action="retry">Coba lagi</button>' +
+            '</div>';
+          return;
+        }
+        daRender(res);
+      })
+      .withFailureHandler(err => {
+        list.setAttribute('aria-busy', 'false');
+        list.innerHTML =
+          '<div class="da-state da-state-error" role="alert">' +
+            '<p>' + daEsc((err && err.message) || 'Gagal memuat data aktivitas.') + '</p>' +
+            '<button type="button" class="da-button da-state-action" data-action="retry">Coba lagi</button>' +
+          '</div>';
+      })
+      .getDailyActivities(daGetFilters());
+  }
+
+  function daReadFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve(null);
+      if (file.size > 8 * 1024 * 1024) {
+        return reject(new Error('Ukuran file maksimal 8 MB.'));
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve({
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64: reader.result
+        });
+      };
+      reader.onerror = () => reject(new Error('Gagal membaca file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function daSubmit(e) {
+    e.preventDefault();
+    const editId = daEl('daEditId').value.trim();
+    const btn = daEl('daSubmitBtn');
+    const fileInput = daEl('daFile');
+    const selectedFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+    btn.disabled = true;
+    daFeedback(selectedFile ? 'Mengupload dokumentasi & menyimpan...' : 'Menyimpan...', false);
+
+    daReadFileAsBase64(selectedFile).then(filePayload => {
+      const payload = {
+        id: editId,
+        date: daEl('daDate').value,
+        time: daEl('daTime').value,
+        pic: daEl('daPic').value,
+        shift: daEl('daShift').value,
+        type: daEl('daType').value,
+        category: daEl('daCategory').value,
+        location: daEl('daLocation').value.trim(),
+        department: daEl('daDepartment').value,
+        activity: daEl('daActivity').value.trim(),
+        status: daEl('daStatus').value,
+        notes: daEl('daNotes').value.trim(),
+        source: 'Dashboard',
+        docUrl: daEl('daExistingDocUrl').value || '',
+        removeDoc: daEl('daRemoveDocFlag').value === '1',
+        file: filePayload
+      };
+
+      const runner = google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          if (!res || !res.success) {
+            daFeedback((res && res.message) || 'Gagal menyimpan.', true);
+            return;
+          }
+          daFeedback(res.message, false);
+          daResetForm();
+          loadDailyActivities();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          daFeedback((err && err.message) || 'Gagal menyimpan.', true);
+        });
+
+      if (editId) runner.updateDailyActivity(payload);
+      else runner.addDailyActivity(payload);
+    }).catch(err => {
+      btn.disabled = false;
+      daFeedback(err.message || 'Gagal membaca file.', true);
+    });
+  }
+
+  function daEdit(id) {
+    const item = daItems.find(x => x.id === id);
+    if (!item) return;
+    daEl('daEditId').value = item.id;
+    daEl('daDate').value = item.date;
+    daEl('daTime').value = item.time;
+    daEl('daPic').value = item.pic;
+    daEl('daShift').value = item.shift;
+    daEl('daType').value = item.type;
+    daEl('daCategory').value = item.category;
+    daEl('daLocation').value = item.location;
+    daEl('daDepartment').value = item.department;
+    daEl('daActivity').value = item.activity;
+    daEl('daStatus').value = item.status;
+    daEl('daNotes').value = item.notes;
+    if (daEl('daFile')) daEl('daFile').value = '';
+    if (daEl('daFileInfo')) daEl('daFileInfo').textContent = '';
+    if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '0';
+    if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = item.docUrl || '';
+    if (daEl('daExistingDoc') && daEl('daExistingDocLink')) {
+      if (item.docUrl) {
+        daEl('daExistingDocLink').href = item.docUrl;
+        daEl('daExistingDoc').style.display = 'flex';
+      } else {
+        daEl('daExistingDoc').style.display = 'none';
+      }
+    }
+    daEl('daFormTitle').textContent = 'Edit catatan (' + item.id + ')';
+    daEl('daSubmitBtn').textContent = 'Simpan perubahan';
+    daEl('daResetFormBtn').style.display = '';
+    daEl('dailyActivity').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function daRemove(id) {
+    if (!confirm('Hapus catatan ' + id + '?')) return;
+    daFeedback('Menghapus ' + id + '...', false);
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          daFeedback((res && res.message) || 'Gagal menghapus.', true);
+          return;
+        }
+        daFeedback(res.message, false);
+        loadDailyActivities();
+      })
+      .withFailureHandler(err => daFeedback((err && err.message) || 'Gagal menghapus.', true))
+      .deleteDailyActivity(id);
+  }
+
+  function daExport(type) {
+    const isPdf = type === 'pdf';
+    const btn = daEl(isPdf ? 'daExportPdfBtn' : 'daExportExcelBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    const runner = google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = orig;
+        if (!res || !res.success || !res.base64) {
+          daFeedback((res && res.message) || 'Gagal export laporan.', true);
+          return;
+        }
+        const bin = atob(res.base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: res.mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = res.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        daFeedback('Laporan berhasil diunduh.', false);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = orig;
+        daFeedback((err && err.message) || 'Gagal export laporan.', true);
+      });
+
+    if (isPdf) runner.exportDailyActivityPDF(daGetFilters());
+    else runner.exportDailyActivityExcel(daGetFilters());
+  }
+
+  function bindDaEvents() {
+    const list = daEl('daTableBody');
+    if (list) {
+      list.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        if (!button || !list.contains(button)) return;
+
+        if (button.dataset.action === 'edit') daEdit(button.dataset.id);
+        else if (button.dataset.action === 'delete') daRemove(button.dataset.id);
+        else if (button.dataset.action === 'retry') loadDailyActivities();
+      });
+    }
+
+    const form = daEl('daForm');
+    if (form) form.addEventListener('submit', daSubmit);
+
+    const resetBtn = daEl('daResetFormBtn');
+    if (resetBtn) resetBtn.addEventListener('click', () => daResetForm());
+
+    const fileInput = daEl('daFile');
+    if (fileInput) {
+      fileInput.addEventListener('change', () => {
+        const f = fileInput.files && fileInput.files[0];
+        const info = daEl('daFileInfo');
+        if (!info) return;
+        if (!f) { info.textContent = ''; return; }
+        const kb = Math.round(f.size / 1024);
+        info.textContent = f.size > 8 * 1024 * 1024
+          ? f.name + ' terlalu besar (' + (f.size / 1048576).toFixed(1) + ' MB, maks. 8 MB)'
+          : 'Siap upload: ' + f.name + ' (' + (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB') + ')';
+      });
+    }
+
+    const removeDocBtn = daEl('daRemoveDocBtn');
+    if (removeDocBtn) {
+      removeDocBtn.addEventListener('click', () => {
+        if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '1';
+        if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = '';
+        if (daEl('daExistingDoc')) daEl('daExistingDoc').style.display = 'none';
+        if (daEl('daFileInfo')) daEl('daFileInfo').textContent = 'Lampiran lama akan dihapus saat klik Update Perubahan.';
+      });
+    }
+
+    const refreshBtn = daEl('daRefreshBtn');
+    if (refreshBtn) refreshBtn.addEventListener('click', loadDailyActivities);
+
+    const pdfBtn = daEl('daExportPdfBtn');
+    if (pdfBtn) pdfBtn.addEventListener('click', () => daExport('pdf'));
+
+    const xlsBtn = daEl('daExportExcelBtn');
+    if (xlsBtn) xlsBtn.addEventListener('click', () => daExport('excel'));
+
+    ['daFilterMonth', 'daFilterPic', 'daFilterCategory', 'daFilterStatus'].forEach(id => {
+      const el = daEl(id);
+      if (el) el.addEventListener('change', loadDailyActivities);
+    });
+
+    const search = daEl('daFilterSearch');
+    if (search) {
+      search.addEventListener('input', () => {
+        clearTimeout(daSearchTimer);
+        daSearchTimer = setTimeout(loadDailyActivities, 300);
+      });
+    }
+
+    // Muat otomatis saat menu sidebar Daily Activity diklik.
+    document.querySelectorAll('[data-module="daily-activity"], [data-goto-module="daily-activity"]').forEach(el => {
+      el.addEventListener('click', () => setTimeout(loadDailyActivities, 50));
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindDaEvents);
+  } else {
+    bindDaEvents();
+  }
+
+  window.DailyActivity = {
+    load: loadDailyActivities,
+    edit: daEdit,
+    remove: daRemove
+  };
+})();
+</script>
+
+        <!-- MODULE: INVENTARIS IT (PLACEHOLDER) -->
+        <section class="section-card module-panel" id="inventory" data-module-panel="inventory">
+          <div class="section-heading">
+            <div>
+              <span class="section-eyebrow">ASSET MANAGEMENT</span>
+              <h2>Inventaris IT</h2>
+              <p>Modul pendataan aset dan perangkat IT JSI Resort Megamendung.</p>
+            </div>
+
+            <span class="coming-soon-label">Segera Hadir</span>
+          </div>
+
+          <div class="placeholder-box">
+            <div class="placeholder-icon">◫</div>
+            <strong>Modul Inventaris IT siap dikembangkan</strong>
+            <p>
+              Nantinya di sini akan tersedia daftar perangkat (PC, laptop, printer, switch, access point, CCTV),
+              lokasi unit, kondisi, PIC, riwayat perbaikan, serta ekspor laporan aset dari sheet terpisah.
+            </p>
+          </div>
+        </section>
+
+        <!-- NOTIFICATION -->
+        <div id="message" class="message"
+          role="status" aria-live="polite"></div>
+
+        <!-- FOOTER -->
+        <footer class="dashboard-footer">
+          <div class="footer-left">
+            <span class="footer-indicator"></span>
+            <span id="sheetInfo">Menghubungkan spreadsheet...</span>
+          </div>
+
+          <div class="footer-right">
+            <span id="lastUpdated">-</span>
+            <button type="button" id="refreshButton"
+              class="refresh-button">
+              <span>↻</span>
+              Refresh Data
+            </button>
+          </div>
+        </footer>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <!-- MODAL: KELOLA ANGGOTA -->
+  <div id="memberModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memberModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="memberModalTitle">Kelola Anggota Tim</h3>
+          <small id="memberModalPeriod">Periode: Desember 2026</small>
+        </div>
+        <button type="button" id="closeMemberModal" class="modal-close" aria-label="Tutup">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-note">
+          Perubahan hanya berlaku pada periode bulan yang dipilih agar histori bulan lain tetap aman.
+        </p>
+
+        <form id="addMemberForm" class="add-member-form">
+          <input type="text" id="newMemberName" placeholder="Masukkan nama anggota baru..." maxlength="60" autocomplete="off">
+          <button type="submit" id="addMemberSubmit" class="btn-primary">+ Tambah</button>
+        </form>
+
+        <div id="memberModalMessage" class="modal-message" role="status"></div>
+
+        <div id="memberManageList" class="member-manage-list">
+          <div class="empty-state">Memuat daftar anggota...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENT SCRIPT -->
+<script>
+(function(){
+  const days=Array.from({length:31},(_,i)=>{const d=new Date(2026,11,i+1);const labels=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];return {day:i+1,dayName:labels[d.getDay()],shortDay:labels[d.getDay()].slice(0,3),isRed:d.getDay()===0,isSunday:d.getDay()===0,holidayName:''};});
+  const codes=['ON','OFF','I','SB','NS','1',''];
+  const team=Array.from({length:4},(_,i)=>({rowNumber:i+2,name:'Contoh Anggota '+(i+1),shifts:days.map((_,d)=>codes[(i*3+d)%codes.length])}));
+  const summary=team.map((m,i)=>({name:m.name,totalON:18+i,totalOFF:5+i,totalI:1,totalSB:2,totalNS:0,totalOther:1}));
+  const result={success:true,monthName:'Desember 2026',team,calendar:days,memberSummary:summary,stats:{totalMembers:4,totalON:78,totalOFF:26,totalI:4,totalSB:8,totalNS:0,totalOther:4},sheetName:'Contoh pratinjau',updatedAt:'Data contoh'};
+  function runner(){let ok=()=>{},bad=()=>{};const api={withSuccessHandler(fn){ok=fn;return api;},withFailureHandler(fn){bad=fn;return api;},getSchedule(){ok(result);return api;},getReportLogoDataUri(){ok(null);return api;}};return api;}
+  window.google={script:{get run(){return runner();}}};
+})();
+</script><script>
+(function () {
+  'use strict';
+
+  const DEFAULT_MONTH = '2026-12';
+
+  const STATUS_OPTIONS = [
+    '',
+    'ON',
+    'OFF',
+    'I',
+    'SB',
+    'NS',
+    '1'
+  ];
+
+  const THEME_STORAGE_KEY = 'it_schedule_theme';
+
+  let currentMonth = DEFAULT_MONTH;
+  let currentData = null;
+  let currentModule = 'dashboard';
+  let currentTab = 'table';
+  let currentView = 'table';
+  let selectedMemberFilter = 'all';
+  let isLoading = false;
+  let pendingUpdates = 0;
+  let notificationTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  document.addEventListener('DOMContentLoaded', initializeApp);
+
+  function initializeApp() {
+    initTheme();
+    bindEvents();
+    switchModule(currentModule);
+    loadSidebarLogo();
+    loadSchedule(currentMonth);
+  }
+
+  /* =====================================
+     THEME (LIGHT / DARK)
+  ===================================== */
+
+  function initTheme() {
+    let savedTheme = 'light';
+
+    try {
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+    } catch (e) {
+      savedTheme = 'light';
+    }
+
+    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+
+    const icon = $('themeIcon');
+    const label = $('themeLabel');
+
+    if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+    if (label) label.textContent = isDark ? 'Terang' : 'Gelap';
+
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch (e) {
+      // Abaikan jika penyimpanan browser dibatasi.
+    }
+  }
+
+  function bindThemeToggle() {
+    const toggleBtn = $('themeToggle');
+    if (!toggleBtn) return;
+
+    toggleBtn.addEventListener('click', function () {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  function loadSidebarLogo() {
+    const img = $('sidebarBrandLogo');
+    const wrap = $('sidebarBrandLogoWrap');
+    const fallback = $('sidebarBrandFallback');
+
+    if (!img || !wrap) return;
+
+    google.script.run
+      .withSuccessHandler(function (dataUri) {
+        if (!dataUri) return;
+
+        img.onload = function () {
+          wrap.style.display = 'flex';
+          if (fallback) fallback.style.display = 'none';
+        };
+
+        img.onerror = function () {
+          wrap.style.display = 'none';
+          if (fallback) fallback.style.display = 'flex';
+        };
+
+        img.src = dataUri;
+      })
+      .withFailureHandler(function () {
+        // Tetap tampilkan ikon IT jika logo gagal dimuat.
+      })
+      .getReportLogoDataUri();
+  }
+
+  /* =====================================
+     EVENT LISTENERS
+  ===================================== */
+
+  function bindEvents() {
+    const monthSelect = $('monthSelect');
+
+    if (monthSelect) {
+      monthSelect.value = currentMonth;
+
+      monthSelect.addEventListener('change', function () {
+        const selectedMonth = this.value;
+
+        if (!selectedMonth) return;
+
+        currentMonth = selectedMonth;
+        updateReportPeriod();
+        loadSchedule(currentMonth);
+      });
+    }
+
+    const refreshButton = $('refreshButton');
+
+    if (refreshButton) {
+      refreshButton.addEventListener('click', function () {
+        loadSchedule(currentMonth);
+      });
+    }
+
+    const pdfButton = $('downloadPdfButton');
+
+    if (pdfButton) {
+      pdfButton.addEventListener('click', function () {
+        downloadReport('pdf');
+      });
+    }
+
+    const excelButton = $('downloadExcelButton');
+
+    if (excelButton) {
+      excelButton.addEventListener('click', function () {
+        downloadReport('excel');
+      });
+    }
+
+    bindThemeToggle();
+    bindViewControls();
+    bindMemberModal();
+    bindNavigation();
+    bindSidebar();
+  }
+
+  /* =====================================
+     VIEW SWITCHER, TABS & FILTER
+  ===================================== */
+
+  function bindViewControls() {
+    document.querySelectorAll('.module-tab').forEach(function (tabBtn) {
+      tabBtn.addEventListener('click', function () {
+        const tab = this.dataset.tab;
+        if (!tab) return;
+        switchTab(tab);
+      });
+
+      tabBtn.addEventListener('keydown', function (event) {
+        const tabs = Array.from(document.querySelectorAll('.module-tabs [role="tab"]'));
+        const index = tabs.indexOf(this);
+        let nextIndex = index;
+
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        else return;
+
+        event.preventDefault();
+        tabs[nextIndex].focus();
+        switchTab(tabs[nextIndex].dataset.tab);
+      });
+    });
+
+    document.querySelectorAll('[data-goto-module]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const targetModule = this.dataset.gotoModule;
+        const targetTab = this.dataset.gotoTab;
+        if (!targetModule) return;
+        switchModule(targetModule, targetTab);
+      });
+    });
+
+    const memberFilter = $('calendarMemberFilter');
+
+    if (memberFilter) {
+      memberFilter.addEventListener('change', function () {
+        selectedMemberFilter = this.value || 'all';
+
+        if (currentData && currentView === 'calendar') {
+          renderSchedule(currentData);
+        }
+      });
+    }
+
+    updateCalendarFilterVisibility();
+  }
+
+  function switchModule(moduleName, optionalTab) {
+    currentModule = moduleName || 'dashboard';
+
+    const dashboardContent = document.querySelector('.dashboard-content');
+    if (dashboardContent) {
+      dashboardContent.classList.toggle('daily-activity-active', currentModule === 'daily-activity');
+      dashboardContent.classList.toggle('schedule-recap-active', currentModule === 'schedule-recap');
+    }
+
+    document.querySelectorAll('.menu-item').forEach(function (item) {
+      item.classList.toggle('active', item.dataset.module === currentModule);
+    });
+
+    document.querySelectorAll('[data-module-panel]').forEach(function (panel) {
+      panel.classList.toggle('active', panel.dataset.modulePanel === currentModule);
+    });
+
+    const breadcrumbMap = {
+      'dashboard': 'Dashboard',
+      'schedule-recap': 'Jadwal & Rekap',
+      'daily-activity': 'Daily Activity',
+      'inventory': 'Inventaris IT'
+    };
+
+    setText('breadcrumbCurrent', breadcrumbMap[currentModule] || 'Dashboard');
+
+    if (currentModule === 'schedule-recap') {
+      switchTab(optionalTab || currentTab || 'calendar');
+    }
+
+    const sidebar = $('sidebar');
+    const overlay = $('sidebarOverlay');
+    if (sidebar) sidebar.classList.remove('show');
+    if (overlay) overlay.classList.remove('show');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchTab(tabName) {
+    currentTab = tabName || 'calendar';
+
+    document.querySelectorAll('.module-tab').forEach(function (btn) {
+      const selected = btn.dataset.tab === currentTab;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-selected', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
+    });
+
+    const targetPanel = (currentTab === 'calendar' || currentTab === 'table')
+      ? 'schedule'
+      : currentTab;
+
+    document.querySelectorAll('[data-tab-panel]').forEach(function (panel) {
+      const selected = panel.dataset.tabPanel === targetPanel;
+      panel.classList.toggle('active', selected);
+      panel.setAttribute('aria-hidden', String(!selected));
+      if (selected) {
+        const selectedTab = document.querySelector('.module-tab[data-tab="' + currentTab + '"]');
+        if (selectedTab) panel.setAttribute('aria-labelledby', selectedTab.id);
+      }
+    });
+
+    if (currentTab === 'calendar' || currentTab === 'table') {
+      currentView = currentTab;
+      updateCalendarFilterVisibility();
+
+      if (currentData) {
+        renderSchedule(currentData);
+      }
+    }
+  }
+
+  function updateCalendarFilterVisibility() {
+    const memberFilter = $('calendarMemberFilter');
+    if (!memberFilter) return;
+    memberFilter.style.display = currentView === 'calendar' ? '' : 'none';
+  }
+
+  function populateMemberFilter(team) {
+    const memberFilter = $('calendarMemberFilter');
+    if (!memberFilter) return;
+
+    const validValues = new Set(['all']);
+    let html = '<option value="all">Semua Anggota</option>';
+
+    (team || []).forEach(function (member) {
+      const val = String(member.rowNumber);
+      validValues.add(val);
+      html += `<option value="${escapeHtml(val)}">${escapeHtml(member.name)}</option>`;
+    });
+
+    if (!validValues.has(selectedMemberFilter)) {
+      selectedMemberFilter = 'all';
+    }
+
+    memberFilter.innerHTML = html;
+    memberFilter.value = selectedMemberFilter;
+    updateCalendarFilterVisibility();
+  }
+
+  /* =====================================
+     NAVIGATION
+  ===================================== */
+
+  function bindNavigation() {
+    document.querySelectorAll('.menu-item').forEach(function (item) {
+      item.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        const moduleName = this.dataset.module;
+        if (!moduleName) return;
+
+        switchModule(moduleName);
+      });
+    });
+  }
+
+  function bindSidebar() {
+    const toggle = $('sidebarToggle');
+    const sidebar = $('sidebar');
+    const overlay = $('sidebarOverlay');
+
+    if (toggle && sidebar) {
+      toggle.addEventListener('click', function () {
+        sidebar.classList.toggle('show');
+
+        if (overlay) {
+          overlay.classList.toggle('show');
+        }
+      });
+    }
+
+    if (overlay) {
+      overlay.addEventListener('click', function () {
+        if (sidebar) sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+      });
+    }
+  }
+
+  /* =====================================
+     LOAD SCHEDULE
+  ===================================== */
+
+  function loadSchedule(monthKey) {
+    if (isLoading) return;
+
+    isLoading = true;
+    setLoadingState(true);
+    showMessage('', '');
+
+    setScheduleLoading();
+    setRecapLoading();
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        isLoading = false;
+        setLoadingState(false);
+
+        if (!result || !result.success) {
+          showError(
+            result && result.message
+              ? result.message
+              : 'Data jadwal gagal dimuat.'
+          );
+          return;
+        }
+
+        currentData = result;
+
+        populateMemberFilter(result.team);
+        renderSchedule(result);
+        renderRecap(result);
+        renderStatistics(result);
+        updateFooter(result);
+        updateReportPeriod();
+
+        showMessage('Data jadwal berhasil dimuat.', 'success');
+      })
+      .withFailureHandler(function (error) {
+        isLoading = false;
+        setLoadingState(false);
+
+        showError(
+          error && error.message
+            ? error.message
+            : 'Terjadi kesalahan saat mengambil data.'
+        );
+      })
+      .getSchedule(monthKey);
+  }
+
+  function setLoadingState(loading) {
+    const refreshButton = $('refreshButton');
+
+    if (refreshButton) {
+      refreshButton.disabled = loading;
+      refreshButton.innerHTML = loading
+        ? '<span>↻</span> Memuat...'
+        : '<span>↻</span> Refresh Data';
+    }
+  }
+
+  function setScheduleLoading() {
+    const container = $('scheduleContainer');
+
+    if (!container) return;
+
+    container.innerHTML = `
+      <div class="loading">
+        <div class="loading-spinner"></div>
+        <span>Memuat jadwal...</span>
+      </div>
+    `;
+  }
+
+  function setRecapLoading() {
+    const body = $('recapBody');
+
+    if (!body) return;
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty-state">
+          Memuat rekap anggota...
+        </td>
+      </tr>
+    `;
+  }
+
+  /* =====================================
+     RENDER SCHEDULE
+  ===================================== */
+
+  function renderSchedule(data) {
+    if (currentView === 'calendar') {
+      renderCalendarView(data);
+    } else {
+      renderTableView(data);
+    }
+  }
+
+  function renderCalendarView(data) {
+    const container = $('scheduleContainer');
+
+    if (!container) return;
+
+    const allMembers = Array.isArray(data.team) ? data.team : [];
+    const calendar = Array.isArray(data.calendar) ? data.calendar : [];
+
+    if (allMembers.length === 0 || calendar.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          Data jadwal belum tersedia.
+        </div>
+      `;
+      return;
+    }
+
+    const members = selectedMemberFilter === 'all'
+      ? allMembers
+      : allMembers.filter(function (m) {
+          return String(m.rowNumber) === String(selectedMemberFilter);
+        });
+
+    const dayOffsetMon = {
+      'Senin': 0,
+      'Selasa': 1,
+      'Rabu': 2,
+      'Kamis': 3,
+      'Jumat': 4,
+      'Sabtu': 5,
+      'Minggu': 6
+    };
+
+    const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const firstOffset = dayOffsetMon[calendar[0].dayName] || 0;
+    const totalCells = Math.ceil((firstOffset + calendar.length) / 7) * 7;
+    const trailingCells = totalCells - (firstOffset + calendar.length);
+
+    let html = `
+      <div class="calendar-grid-wrapper">
+        <div class="calendar-weekdays">
+    `;
+
+    weekdays.forEach(function (label, idx) {
+      const redCls = idx === 6 ? 'weekday-red' : '';
+      html += `<div class="calendar-weekday ${redCls}">${label}</div>`;
+    });
+
+    html += `
+        </div>
+        <div class="calendar-grid">
+    `;
+
+    for (let i = 0; i < firstOffset; i++) {
+      html += '<div class="calendar-cell calendar-cell-empty"></div>';
+    }
+
+    calendar.forEach(function (day, dayIndex) {
+      const redClass = day.isRed ? 'calendar-cell-red' : '';
+      const weekendClass = day.dayName === 'Sabtu' ? 'calendar-cell-sat' : '';
+      const holidayLabel = day.holidayName
+        ? `<span class="calendar-holiday-tag" title="${escapeHtml(day.holidayName)}">${escapeHtml(day.holidayName)}</span>`
+        : '';
+
+      html += `
+        <div class="calendar-cell ${redClass} ${weekendClass}">
+          <div class="calendar-date-header">
+            <span class="calendar-date-number">${day.day}</span>
+            ${holidayLabel}
+          </div>
+          <div class="calendar-member-list">
+      `;
+
+      members.forEach(function (member) {
+        const status = normalizeStatus(
+          member.shifts && member.shifts[dayIndex]
+            ? member.shifts[dayIndex]
+            : ''
+        );
+        const statusClass = getStatusClass(status);
+
+        html += `
+          <div class="calendar-member-row">
+            <span class="calendar-member-label" title="${escapeHtml(member.name)}">${escapeHtml(member.name)}</span>
+            <select
+              class="shift-select cal-shift-select ${statusClass}"
+              data-row="${Number(member.rowNumber)}"
+              data-day="${Number(day.day)}"
+              data-original="${escapeHtml(status)}"
+              aria-label="${escapeHtml(member.name)} tanggal ${day.day}"
+              title="${escapeHtml(member.name)} - ${day.day}"
+              onchange="window.ITSchedule.updateShift(this)"
+            >
+        `;
+
+        STATUS_OPTIONS.forEach(function (option) {
+          const selected = option === status ? 'selected' : '';
+          html += `<option value="${option}" ${selected}>${option === '' ? '-' : option}</option>`;
+        });
+
+        html += `
+            </select>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+    });
+
+    for (let j = 0; j < trailingCells; j++) {
+      html += '<div class="calendar-cell calendar-cell-empty"></div>';
+    }
+
+    html += `
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  function renderTableView(data) {
+    const container = $('scheduleContainer');
+
+    if (!container) return;
+
+    const members = Array.isArray(data.team)
+      ? data.team
+      : [];
+
+    const calendar = Array.isArray(data.calendar)
+      ? data.calendar
+      : [];
+
+    if (members.length === 0 || calendar.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          Data jadwal belum tersedia.
+        </div>
+      `;
+      return;
+    }
+
+    let html = `
+      <div class="schedule-table-wrapper">
+        <table class="schedule-table">
+          <thead>
+            <tr>
+              <th class="member-column sticky-column">
+                Nama Anggota
+              </th>
+    `;
+
+    calendar.forEach(function (day) {
+      const redClass = day.isRed ? 'red-day' : '';
+
+      const holidayTitle = escapeHtml(
+        day.holidayName || (
+          day.isSunday ? 'Hari Minggu' : ''
+        )
+      );
+
+      html += `
+        <th class="date-column ${redClass}"
+            title="${holidayTitle}">
+          <span class="date-number">${day.day}</span>
+          <span class="date-name">${escapeHtml(day.shortDay)}</span>
+        </th>
+      `;
+    });
+
+    html += `
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    members.forEach(function (member, memberIndex) {
+      html += `
+        <tr>
+          <td class="member-name sticky-column">
+            <span class="member-number">
+              ${memberIndex + 1}
+            </span>
+            <span>${escapeHtml(member.name)}</span>
+          </td>
+      `;
+
+      calendar.forEach(function (day, dayIndex) {
+        const status = normalizeStatus(
+          member.shifts && member.shifts[dayIndex]
+            ? member.shifts[dayIndex]
+            : ''
+        );
+
+        const statusClass = getStatusClass(status);
+        const holidayClass = day.isRed ? 'holiday-cell' : '';
+
+        html += `
+          <td class="schedule-cell ${holidayClass}">
+            <select
+              class="shift-select ${statusClass}"
+              data-row="${Number(member.rowNumber)}"
+              data-day="${Number(day.day)}"
+              data-original="${escapeHtml(status)}"
+              aria-label="${escapeHtml(member.name)} tanggal ${day.day}"
+              title="${escapeHtml(member.name)} - ${day.day}"
+              onchange="window.ITSchedule.updateShift(this)"
+            >
+        `;
+
+        STATUS_OPTIONS.forEach(function (option) {
+          const selected = option === status ? 'selected' : '';
+
+          html += `
+            <option value="${option}" ${selected}>
+              ${option === '' ? '-' : option}
+            </option>
+          `;
+        });
+
+        html += `
+            </select>
+          </td>
+        `;
+      });
+
+      html += '</tr>';
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  /* =====================================
+     UPDATE SHIFT
+  ===================================== */
+
+  function updateShift(selectElement) {
+    if (!selectElement || selectElement.disabled) return;
+
+    const rowNumber = Number(selectElement.dataset.row);
+    const day = Number(selectElement.dataset.day);
+    const newStatus = normalizeStatus(selectElement.value);
+    const oldStatus = normalizeStatus(
+      selectElement.dataset.original || ''
+    );
+
+    if (newStatus === oldStatus) return;
+
+    if (
+      !Number.isInteger(rowNumber) ||
+      !Number.isInteger(day)
+    ) {
+      showMessage('Data jadwal tidak valid.', 'error');
+      selectElement.value = oldStatus;
+      return;
+    }
+
+    selectElement.disabled = true;
+    selectElement.classList.add('saving');
+
+    pendingUpdates++;
+    updateConnectionStatus();
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        pendingUpdates = Math.max(0, pendingUpdates - 1);
+
+        selectElement.disabled = false;
+        selectElement.classList.remove('saving');
+
+        if (!result || !result.success) {
+          selectElement.value = oldStatus;
+
+          showMessage(
+            result && result.message
+              ? result.message
+              : 'Gagal menyimpan perubahan jadwal.',
+            'error'
+          );
+
+          updateConnectionStatus();
+          return;
+        }
+
+        selectElement.dataset.original = newStatus;
+        selectElement.classList.remove(
+          'status-on',
+          'status-off',
+          'status-izin',
+          'status-sb',
+          'status-ns',
+          'status-night',
+          'status-empty'
+        );
+        selectElement.classList.add(getStatusClass(newStatus));
+
+        updateLocalSchedule(rowNumber, day, newStatus);
+        renderStatistics(currentData);
+        renderRecap(currentData);
+
+        showMessage('Jadwal berhasil diperbarui.', 'success');
+        updateConnectionStatus();
+      })
+      .withFailureHandler(function (error) {
+        pendingUpdates = Math.max(0, pendingUpdates - 1);
+
+        selectElement.disabled = false;
+        selectElement.classList.remove('saving');
+        selectElement.value = oldStatus;
+
+        showMessage(
+          error && error.message
+            ? error.message
+            : 'Terjadi kesalahan saat menyimpan jadwal.',
+          'error'
+        );
+
+        updateConnectionStatus();
+      })
+      .updateShift(
+        rowNumber,
+        day,
+        newStatus,
+        currentMonth
+      );
+  }
+
+  function updateLocalSchedule(rowNumber, day, status) {
+    if (!currentData) return;
+
+    const member = currentData.team.find(function (item) {
+      return Number(item.rowNumber) === Number(rowNumber);
+    });
+
+    if (!member) return;
+
+    const index = Number(day) - 1;
+
+    if (!Array.isArray(member.shifts)) {
+      member.shifts = [];
+    }
+
+    member.shifts[index] = status;
+
+    const summary = calculateMemberSummary(member.shifts);
+
+    Object.assign(member, summary);
+
+    const recapMember = currentData.memberSummary.find(function (item) {
+      return Number(item.rowNumber) === Number(rowNumber);
+    });
+
+    if (recapMember) {
+      Object.assign(recapMember, summary);
+    }
+
+    calculateTeamStatistics();
+  }
+
+  /* =====================================
+     CALCULATE SUMMARY
+  ===================================== */
+
+  function calculateMemberSummary(shifts) {
+    const summary = {
+      totalON: 0,
+      totalOFF: 0,
+      totalI: 0,
+      totalSB: 0,
+      totalNS: 0,
+      totalOther: 0
+    };
+
+    shifts.forEach(function (value) {
+      const status = normalizeStatus(value);
+
+      if (status === 'ON') {
+        summary.totalON++;
+      } else if (status === 'OFF') {
+        summary.totalOFF++;
+      } else if (status === 'I') {
+        summary.totalI++;
+      } else if (status === 'SB') {
+        summary.totalSB++;
+      } else if (status === 'NS') {
+        summary.totalNS++;
+      } else if (status !== '') {
+        summary.totalOther++;
+      }
+    });
+
+    return summary;
+  }
+
+  function calculateTeamStatistics() {
+    if (!currentData) return;
+
+    const members = currentData.team || [];
+
+    const stats = {
+      totalMembers: members.length,
+      totalON: 0,
+      totalOFF: 0,
+      totalI: 0,
+      totalSB: 0,
+      totalNS: 0,
+      totalOther: 0
+    };
+
+    members.forEach(function (member) {
+      stats.totalON += Number(member.totalON) || 0;
+      stats.totalOFF += Number(member.totalOFF) || 0;
+      stats.totalI += Number(member.totalI) || 0;
+      stats.totalSB += Number(member.totalSB) || 0;
+      stats.totalNS += Number(member.totalNS) || 0;
+      stats.totalOther += Number(member.totalOther) || 0;
+    });
+
+    currentData.stats = stats;
+  }
+
+  /* =====================================
+     RENDER RECAP
+  ===================================== */
+
+  function renderRecap(data) {
+    const body = $('recapBody');
+
+    if (!body) return;
+
+    const members = Array.isArray(data.memberSummary)
+      ? data.memberSummary
+      : [];
+
+    if (members.length === 0) {
+      body.innerHTML = `
+        <tr>
+          <td colspan="8" class="empty-state">
+            Belum ada data rekap anggota.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = '';
+
+    members.forEach(function (member, index) {
+      html += `
+        <tr>
+          <td>${index + 1}</td>
+          <td class="recap-name">${escapeHtml(member.name)}</td>
+          <td><span class="recap-badge recap-on">${Number(member.totalON) || 0}</span></td>
+          <td><span class="recap-badge recap-off">${Number(member.totalOFF) || 0}</span></td>
+          <td>${Number(member.totalI) || 0}</td>
+          <td>${Number(member.totalSB) || 0}</td>
+          <td>${Number(member.totalNS) || 0}</td>
+          <td>${Number(member.totalOther) || 0}</td>
+        </tr>
+      `;
+    });
+
+    body.innerHTML = html;
+
+    updateRecapTotals(data);
+  }
+
+  function updateRecapTotals(data) {
+    const stats = data.stats || {};
+
+    setText('recapTotalOn', stats.totalON || 0);
+    setText('recapTotalOff', stats.totalOFF || 0);
+    setText('recapTotalMembers', stats.totalMembers || 0);
+  }
+
+  /* =====================================
+     RENDER STATISTICS
+  ===================================== */
+
+  function renderStatistics(data) {
+    if (!data) return;
+
+    const stats = data.stats || {};
+
+    setText('totalTeam', stats.totalMembers || 0);
+    setText('totalOn', stats.totalON || 0);
+    setText('totalOff', stats.totalOFF || 0);
+
+    const totalOther =
+      (Number(stats.totalI) || 0) +
+      (Number(stats.totalSB) || 0) +
+      (Number(stats.totalNS) || 0) +
+      (Number(stats.totalOther) || 0);
+
+    setText('totalOther', totalOther);
+
+    updateRecapTotals(data);
+  }
+
+  /* =====================================
+     STATUS CLASS
+  ===================================== */
+
+  function normalizeStatus(value) {
+    return String(value == null ? '' : value)
+      .trim()
+      .toUpperCase();
+  }
+
+  function getStatusClass(status) {
+    switch (normalizeStatus(status)) {
+      case 'ON':
+        return 'status-on';
+
+      case 'OFF':
+        return 'status-off';
+
+      case 'I':
+        return 'status-izin';
+
+      case 'SB':
+        return 'status-sb';
+
+      case 'NS':
+        return 'status-ns';
+
+      case '1':
+        return 'status-night';
+
+      default:
+        return 'status-empty';
+    }
+  }
+
+  /* =====================================
+     DOWNLOAD PDF / EXCEL
+  ===================================== */
+
+  function downloadReport(type) {
+    const isPdf = type === 'pdf';
+
+    const button = isPdf
+      ? $('downloadPdfButton')
+      : $('downloadExcelButton');
+
+    if (!button) return;
+
+    if (button.disabled) return;
+
+    const originalContent = button.innerHTML;
+
+    button.disabled = true;
+    button.classList.add('loading');
+
+    button.innerHTML = `
+      <span class="download-icon">${isPdf ? 'PDF' : 'XLS'}</span>
+      <span class="download-text">
+        <strong>Menyiapkan laporan...</strong>
+        <small>Mohon tunggu</small>
+      </span>
+    `;
+
+    const handler = google.script.run
+      .withSuccessHandler(function (result) {
+        button.disabled = false;
+        button.classList.remove('loading');
+        button.innerHTML = originalContent;
+
+        if (!result || !result.success) {
+          showMessage(
+            result && result.message
+              ? result.message
+              : 'Laporan gagal dibuat.',
+            'error'
+          );
+          return;
+        }
+
+        try {
+          downloadBase64File(result);
+
+          showMessage(
+            'Laporan berhasil dibuat dan diunduh.',
+            'success'
+          );
+        } catch (error) {
+          showMessage(
+            'Gagal memproses file: ' + error.message,
+            'error'
+          );
+        }
+      })
+      .withFailureHandler(function (error) {
+        button.disabled = false;
+        button.classList.remove('loading');
+        button.innerHTML = originalContent;
+
+        showMessage(
+          error && error.message
+            ? error.message
+            : 'Terjadi kesalahan saat membuat laporan.',
+          'error'
+        );
+      });
+
+    if (isPdf) {
+      handler.exportPDF(currentMonth);
+    } else {
+      handler.exportExcel(currentMonth);
+    }
+  }
+
+  function downloadBase64File(result) {
+    if (!result.base64) {
+      throw new Error('Data file kosong.');
+    }
+
+    const binaryString = atob(result.base64);
+    const bytes = new Uint8Array(binaryString.length);
+
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+
+    const blob = new Blob(
+      [bytes],
+      {
+        type: result.mimeType || 'application/octet-stream'
+      }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = result.filename || 'Laporan_Tim_IT';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  /* =====================================
+     FOOTER & PERIOD
+  ===================================== */
+
+  function updateFooter(data) {
+    if (!data) return;
+
+    setText(
+      'sheetInfo',
+      'Spreadsheet: ' + (data.sheetName || '-')
+    );
+
+    setText(
+      'lastUpdated',
+      'Terakhir diperbarui: ' + (data.updatedAt || '-')
+    );
+
+    updateConnectionStatus();
+  }
+
+  function updateConnectionStatus() {
+    const statusElements = document.querySelectorAll(
+      '.connection-status'
+    );
+
+    statusElements.forEach(function (element) {
+      if (pendingUpdates > 0) {
+        element.innerHTML = `
+          <span class="status-indicator"></span>
+          <span>Menyimpan...</span>
+        `;
+      } else {
+        element.innerHTML = `
+          <span class="status-indicator"></span>
+          <span>Terhubung</span>
+        `;
+      }
+    });
+  }
+
+  function updateReportPeriod() {
+    const names = {
+      '2026-12': 'Desember 2026',
+      '2027-01': 'Januari 2027',
+      '2027-02': 'Februari 2027',
+      '2027-03': 'Maret 2027',
+      '2027-04': 'April 2027',
+      '2027-05': 'Mei 2027'
+    };
+
+    const monthName = names[currentMonth] || currentMonth;
+
+    setText(
+      'reportPeriod',
+      'Periode: ' + monthName
+    );
+  }
+
+  /* =====================================
+     NOTIFICATION
+  ===================================== */
+
+  function showMessage(message, type) {
+    const element = $('message');
+
+    if (!element) return;
+
+    clearTimeout(notificationTimer);
+
+    if (!message) {
+      element.textContent = '';
+      element.className = 'message';
+      return;
+    }
+
+    element.textContent = message;
+    element.className = 'message ' + (type || '');
+
+    notificationTimer = setTimeout(function () {
+      element.textContent = '';
+      element.className = 'message';
+    }, 4000);
+  }
+
+  function showError(message) {
+    const container = $('scheduleContainer');
+
+    if (container) {
+      container.innerHTML = `
+        <div class="empty-state error-state">
+          <strong>Gagal memuat jadwal</strong>
+          <p>${escapeHtml(message)}</p>
+          <button type="button"
+            onclick="window.ITSchedule.refresh()">
+            Coba Lagi
+          </button>
+        </div>
+      `;
+    }
+
+    showMessage(message, 'error');
+  }
+
+  /* =====================================
+     UTILITIES
+  ===================================== */
+
+  function setText(id, value) {
+    const element = $(id);
+
+    if (element) {
+      element.textContent = String(value);
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* =====================================
+     KELOLA ANGGOTA (MODAL)
+  ===================================== */
+
+  function bindMemberModal() {
+    const openBtn = $('manageMembersButton');
+    const closeBtn = $('closeMemberModal');
+    const modal = $('memberModal');
+    const form = $('addMemberForm');
+
+    if (openBtn) {
+      openBtn.addEventListener('click', openMemberModal);
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeMemberModal);
+    }
+
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeMemberModal();
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        handleAddMember();
+      });
+    }
+  }
+
+  function openMemberModal() {
+    const modal = $('memberModal');
+    if (!modal) return;
+
+    const monthName = (currentData && currentData.monthName) ? currentData.monthName : currentMonth;
+    setText('memberModalPeriod', 'Periode: ' + monthName);
+    setMemberModalMessage('', '');
+    renderMemberManageList();
+    modal.classList.add('show');
+
+    const input = $('newMemberName');
+    if (input) input.focus();
+  }
+
+  function closeMemberModal() {
+    const modal = $('memberModal');
+    if (modal) modal.classList.remove('show');
+    setMemberModalMessage('', '');
+  }
+
+  function setMemberModalMessage(msg, type) {
+    const el = $('memberModalMessage');
+    if (!el) return;
+    if (!msg) {
+      el.textContent = '';
+      el.className = 'modal-message';
+      return;
+    }
+    el.textContent = msg;
+    el.className = 'modal-message ' + (type || 'info');
+  }
+
+  function renderMemberManageList() {
+    const list = $('memberManageList');
+    if (!list) return;
+
+    const members = (currentData && Array.isArray(currentData.team)) ? currentData.team : [];
+
+    if (members.length === 0) {
+      list.innerHTML = '<div class="empty-state">Belum ada anggota pada periode ini.</div>';
+      return;
+    }
+
+    let html = '';
+
+    members.forEach(function (member, idx) {
+      const rowNum = Number(member.rowNumber);
+      const safeName = escapeHtml(member.name);
+
+      html += `
+        <div class="member-manage-row" data-row="${rowNum}">
+          <span class="member-number">${idx + 1}</span>
+          <input type="text" class="member-name-input" value="${safeName}" maxlength="60" aria-label="Nama ${safeName}">
+          <button type="button" class="btn-small btn-save" onclick="window.ITSchedule.renameMember(${rowNum}, this)">Simpan</button>
+          <button type="button" class="btn-small btn-danger" onclick="window.ITSchedule.removeMember(${rowNum}, this)" ${members.length <= 1 ? 'disabled' : ''}>Hapus</button>
+        </div>
+      `;
+    });
+
+    list.innerHTML = html;
+  }
+
+  function applyUpdatedScheduleFromServer(schedule) {
+    if (!schedule || !schedule.success) return;
+    currentData = schedule;
+    populateMemberFilter(schedule.team);
+    renderSchedule(schedule);
+    renderRecap(schedule);
+    renderStatistics(schedule);
+    updateFooter(schedule);
+    renderMemberManageList();
+  }
+
+  function handleAddMember() {
+    const input = $('newMemberName');
+    const btn = $('addMemberSubmit');
+    if (!input || !btn) return;
+
+    const name = String(input.value || '').trim();
+    if (!name) {
+      setMemberModalMessage('Masukkan nama anggota terlebih dahulu.', 'error');
+      input.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+    setMemberModalMessage('Menambahkan anggota...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = '+ Tambah';
+
+        if (!res || !res.success) {
+          setMemberModalMessage((res && res.message) || 'Gagal menambah anggota.', 'error');
+          return;
+        }
+
+        input.value = '';
+        applyUpdatedScheduleFromServer(res.schedule);
+        setMemberModalMessage(res.message, 'success');
+        showMessage(res.message, 'success');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = '+ Tambah';
+        setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat menambah anggota.', 'error');
+      })
+      .addMember(name, currentMonth);
+  }
+
+  function handleRenameMember(rowNumber, btn) {
+    const rowEl = btn ? btn.closest('.member-manage-row') : null;
+    const input = rowEl ? rowEl.querySelector('.member-name-input') : null;
+    if (!input) return;
+
+    const newName = String(input.value || '').trim();
+    if (!newName) {
+      setMemberModalMessage('Nama anggota tidak boleh kosong.', 'error');
+      input.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '...';
+    setMemberModalMessage('Menyimpan perubahan nama...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan';
+
+        if (!res || !res.success) {
+          setMemberModalMessage((res && res.message) || 'Gagal mengubah nama.', 'error');
+          return;
+        }
+
+        applyUpdatedScheduleFromServer(res.schedule);
+        setMemberModalMessage(res.message, 'success');
+        showMessage(res.message, 'success');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan';
+        setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat mengubah nama.', 'error');
+      })
+      .renameMember(Number(rowNumber), newName, currentMonth);
+  }
+
+  function handleRemoveMember(rowNumber, btn) {
+    const rowEl = btn ? btn.closest('.member-manage-row') : null;
+    const input = rowEl ? rowEl.querySelector('.member-name-input') : null;
+    const targetName = input ? input.value : 'anggota ini';
+
+    const ok = window.confirm(
+      'Hapus "' + targetName + '" dari jadwal bulan ini?\nData jadwal baris tersebut pada sheet bulan aktif akan ikut terhapus.'
+    );
+    if (!ok) return;
+
+    btn.disabled = true;
+    btn.textContent = '...';
+    setMemberModalMessage('Menghapus anggota...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Hapus';
+
+        if (!res || !res.success) {
+          setMemberModalMessage((res && res.message) || 'Gagal menghapus anggota.', 'error');
+          return;
+        }
+
+        applyUpdatedScheduleFromServer(res.schedule);
+        setMemberModalMessage(res.message, 'success');
+        showMessage(res.message, 'success');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Hapus';
+        setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat menghapus anggota.', 'error');
+      })
+      .removeMember(Number(rowNumber), currentMonth);
+  }
+
+  /* =====================================
+     PUBLIC FUNCTIONS
+  ===================================== */
+
+  window.ITSchedule = {
+    updateShift: updateShift,
+    renameMember: handleRenameMember,
+    removeMember: handleRemoveMember,
+
+    refresh: function () {
+      loadSchedule(currentMonth);
+    },
+
+    getCurrentMonth: function () {
+      return currentMonth;
+    }
+  };
+
+})();
+</script>
+
+
+</body>
+</html>

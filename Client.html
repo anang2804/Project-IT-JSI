@@ -1,0 +1,2542 @@
+<script>
+(function () {
+  'use strict';
+
+  const DEFAULT_MONTH = 'all';
+  const DEFAULT_AGENDA_MONTH = '2026-12';
+
+  const STATUS_OPTIONS = [
+    '',
+    'ON',
+    'OFF',
+    'I',
+    'SB',
+    'NS',
+    '1'
+  ];
+
+  const THEME_STORAGE_KEY = 'it_schedule_theme';
+
+  let currentMonth = DEFAULT_MONTH;
+  let currentData = null;
+  let allMonthsData = null;
+  let latestActivityResult = null;
+  let latestInventoryResult = null;
+  let activityChartPeriod = 'week';
+  let activityBarChartInstance = null;
+  let inventoryDonutChartInstance = null;
+  let agendaMonthKey = DEFAULT_AGENDA_MONTH;
+  let agendaMonthData = null;
+  let agendaSelectedDayIdx = -1;
+  let currentModule = 'dashboard';
+  let currentTab = 'calendar';
+  let currentView = 'calendar';
+  let selectedMemberFilter = 'all';
+  let isLoading = false;
+  let scheduleRequestId = 0;
+  let scheduleTimeoutTimer = null;
+  let pendingUpdates = 0;
+  let notificationTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  document.addEventListener('DOMContentLoaded', initializeApp);
+
+  window.addEventListener('load', function () {
+    refreshLucideIcons();
+    if (latestActivityResult) renderActivityBarChart(latestActivityResult);
+    if (latestInventoryResult) renderDashboardInventory(latestInventoryResult);
+  });
+
+  function initializeApp() {
+    initTheme();
+    updateWelcomeDate();
+    refreshLucideIcons();
+    bindEvents();
+    bindActivityPeriodFilter();
+    switchModule(currentModule);
+    if (currentModule !== 'dashboard') {
+      loadSchedule(currentMonth);
+    }
+    setTimeout(loadSidebarLogo, 250);
+  }
+
+  function refreshLucideIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      try {
+        window.lucide.createIcons();
+      } catch (e) {
+        // Abaikan jika ikon belum siap.
+      }
+    }
+  }
+
+  function getTodayIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
+  function updateWelcomeDate() {
+    const el = $('welcomeDate');
+    if (!el) return;
+    const now = new Date();
+    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    el.textContent = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+  }
+
+  /* =====================================
+     THEME (LIGHT / DARK)
+  ===================================== */
+
+  function initTheme() {
+    let savedTheme = 'light';
+
+    try {
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+    } catch (e) {
+      savedTheme = 'light';
+    }
+
+    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+
+    const icon = $('themeIcon');
+    const label = $('themeLabel');
+
+    if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+    if (label) label.textContent = isDark ? 'Terang' : 'Gelap';
+
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch (e) {
+      // Abaikan jika penyimpanan browser dibatasi.
+    }
+
+    if (latestActivityResult) {
+      renderActivityBarChart(latestActivityResult);
+    }
+    if (latestInventoryResult) {
+      renderDashboardInventory(latestInventoryResult);
+    }
+  }
+
+  function bindThemeToggle() {
+    const toggleBtn = $('themeToggle');
+    if (!toggleBtn) return;
+
+    toggleBtn.addEventListener('click', function () {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  function loadSidebarLogo() {
+    const img = $('sidebarBrandLogo');
+    const wrap = $('sidebarBrandLogoWrap');
+    const fallback = $('sidebarBrandFallback');
+
+    if (!img || !wrap) return;
+
+    google.script.run
+      .withSuccessHandler(function (dataUri) {
+        if (!dataUri) return;
+
+        img.onload = function () {
+          wrap.style.display = 'flex';
+          if (fallback) fallback.style.display = 'none';
+        };
+
+        img.onerror = function () {
+          wrap.style.display = 'none';
+          if (fallback) fallback.style.display = 'flex';
+        };
+
+        img.src = dataUri;
+      })
+      .withFailureHandler(function () {
+        // Tetap tampilkan ikon IT jika logo gagal dimuat.
+      })
+      .getReportLogoDataUri();
+  }
+
+  /* =====================================
+     EVENT LISTENERS
+  ===================================== */
+
+  function bindEvents() {
+    const monthSelect = $('monthSelect');
+
+    if (monthSelect) {
+      monthSelect.value = currentMonth;
+
+      monthSelect.addEventListener('change', function () {
+        const selectedMonth = this.value;
+
+        if (!selectedMonth) return;
+
+        currentMonth = selectedMonth;
+        updateReportPeriod();
+        loadSchedule(currentMonth);
+      });
+    }
+
+    const refreshButton = $('refreshButton');
+
+    if (refreshButton) {
+      refreshButton.addEventListener('click', function () {
+        if (currentModule === 'dashboard') {
+          agendaMonthData = null;
+          currentData = null;
+          allMonthsData = null;
+          loadDashboardSummaries();
+        } else {
+          loadSchedule(currentMonth);
+        }
+      });
+    }
+
+    const pdfButton = $('downloadPdfButton');
+
+    if (pdfButton) {
+      pdfButton.addEventListener('click', function () {
+        downloadReport('pdf');
+      });
+    }
+
+    const excelButton = $('downloadExcelButton');
+
+    if (excelButton) {
+      excelButton.addEventListener('click', function () {
+        downloadReport('excel');
+      });
+    }
+
+    bindThemeToggle();
+    bindViewControls();
+    bindDashboardRetry();
+    bindMemberModal();
+    bindNavigation();
+    bindSidebar();
+  }
+
+  /* =====================================
+     VIEW SWITCHER, TABS & FILTER
+  ===================================== */
+
+  function bindViewControls() {
+    document.querySelectorAll('.module-tab').forEach(function (tabBtn) {
+      tabBtn.addEventListener('click', function () {
+        const tab = this.dataset.tab;
+        if (!tab) return;
+        switchTab(tab);
+      });
+    });
+
+    document.querySelectorAll('[data-goto-module]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const targetModule = this.dataset.gotoModule;
+        const targetTab = this.dataset.gotoTab;
+        if (!targetModule) return;
+        switchModule(targetModule, targetTab);
+      });
+    });
+
+    const memberFilter = $('calendarMemberFilter');
+
+    if (memberFilter) {
+      memberFilter.addEventListener('change', function () {
+        selectedMemberFilter = this.value || 'all';
+
+        if (currentData && currentView === 'calendar') {
+          renderSchedule(currentData);
+        }
+      });
+    }
+
+    updateCalendarFilterVisibility();
+  }
+
+  function switchModule(moduleName, optionalTab) {
+    currentModule = moduleName || 'dashboard';
+
+    const dashboardContent = document.querySelector('.dashboard-content');
+    if (dashboardContent) {
+      dashboardContent.classList.toggle('dashboard-home-active', currentModule === 'dashboard');
+      dashboardContent.classList.toggle('schedule-recap-active', currentModule === 'schedule-recap');
+      dashboardContent.classList.toggle('daily-activity-active', currentModule === 'daily-activity');
+      dashboardContent.classList.toggle('inventory-active', currentModule === 'inventory');
+    }
+
+    document.querySelectorAll('.menu-item').forEach(function (item) {
+      item.classList.toggle('active', item.dataset.module === currentModule);
+    });
+
+    document.querySelectorAll('[data-module-panel]').forEach(function (panel) {
+      panel.classList.toggle('active', panel.dataset.modulePanel === currentModule);
+    });
+
+    const breadcrumbMap = {
+      'dashboard': 'Dashboard',
+      'schedule-recap': 'Jadwal & Rekap',
+      'daily-activity': 'Daily Activity',
+      'inventory': 'Inventaris IT'
+    };
+
+    setText('breadcrumbCurrent', breadcrumbMap[currentModule] || 'Dashboard');
+
+    if (currentModule === 'schedule-recap') {
+      switchTab(optionalTab || currentTab || 'calendar');
+      if (!currentData && !isLoading) {
+        loadSchedule(currentMonth);
+      }
+    }
+
+    if (currentModule === 'dashboard') {
+      updateWelcomeDate();
+      refreshLucideIcons();
+      const dashSource = (agendaMonthData && agendaMonthData.month === agendaMonthKey)
+        ? agendaMonthData
+        : currentData;
+      if (dashSource) renderDashboardSchedule(dashSource);
+      else renderDashboardLoading('dashboardScheduleContent', 'Memuat jadwal tim...');
+      loadDashboardSummaries();
+    }
+
+    const sidebar = $('sidebar');
+    const overlay = $('sidebarOverlay');
+    if (sidebar) sidebar.classList.remove('show');
+    if (overlay) overlay.classList.remove('show');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchTab(tabName) {
+    currentTab = tabName || 'calendar';
+
+    document.querySelectorAll('.module-tab').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.tab === currentTab);
+    });
+
+    const targetPanel = (currentTab === 'calendar' || currentTab === 'table')
+      ? 'schedule'
+      : currentTab;
+
+    document.querySelectorAll('[data-tab-panel]').forEach(function (panel) {
+      panel.classList.toggle('active', panel.dataset.tabPanel === targetPanel);
+    });
+
+    if (currentTab === 'calendar' || currentTab === 'table') {
+      currentView = currentTab;
+      updateCalendarFilterVisibility();
+
+      if (currentData) {
+        renderSchedule(currentData);
+      }
+    }
+  }
+
+  function bindDashboardRetry() {
+    const dashboard = $('dashboardOverview');
+    if (!dashboard) return;
+
+    dashboard.addEventListener('click', function (event) {
+      const button = event.target.closest('[data-dashboard-retry]');
+      if (!button) return;
+
+      const panel = button.dataset.dashboardRetry;
+      if (panel === 'schedule') loadAgendaMonth(agendaMonthKey);
+      else if (panel === 'activity') loadDashboardActivitySummary();
+      else if (panel === 'inventory') loadDashboardInventorySummary();
+    });
+  }
+
+  function updateCalendarFilterVisibility() {
+    const memberFilter = $('calendarMemberFilter');
+    if (!memberFilter) return;
+    memberFilter.style.display = currentView === 'calendar' ? '' : 'none';
+  }
+
+  function populateMemberFilter(team) {
+    const memberFilter = $('calendarMemberFilter');
+    if (!memberFilter) return;
+
+    const validValues = new Set(['all']);
+    let html = '<option value="all">Semua Anggota</option>';
+
+    (team || []).forEach(function (member) {
+      const val = String(member.name || '').trim().toLowerCase();
+      if (!val || validValues.has(val)) return;
+      validValues.add(val);
+      html += `<option value="${escapeHtml(val)}">${escapeHtml(member.name)}</option>`;
+    });
+
+    if (!validValues.has(selectedMemberFilter)) {
+      selectedMemberFilter = 'all';
+    }
+
+    memberFilter.innerHTML = html;
+    memberFilter.value = selectedMemberFilter;
+    updateCalendarFilterVisibility();
+  }
+
+  /* =====================================
+     NAVIGATION
+  ===================================== */
+
+  function bindNavigation() {
+    document.querySelectorAll('.menu-item').forEach(function (item) {
+      item.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        const moduleName = this.dataset.module;
+        if (!moduleName) return;
+
+        switchModule(moduleName);
+      });
+    });
+  }
+
+  function bindSidebar() {
+    const toggle = $('sidebarToggle');
+    const sidebar = $('sidebar');
+    const overlay = $('sidebarOverlay');
+
+    if (toggle && sidebar) {
+      toggle.addEventListener('click', function () {
+        sidebar.classList.toggle('show');
+
+        if (overlay) {
+          overlay.classList.toggle('show');
+        }
+      });
+    }
+
+    if (overlay) {
+      overlay.addEventListener('click', function () {
+        if (sidebar) sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+      });
+    }
+  }
+
+  /* =====================================
+     LOAD SCHEDULE
+  ===================================== */
+
+  function aggregateAllMonths(months) {
+    const byName = new Map();
+    const order = [];
+
+    (months || []).forEach(function (m) {
+      (m.team || []).forEach(function (member) {
+        const key = String(member.name || '').trim().toLowerCase();
+        if (!key) return;
+        if (!byName.has(key)) {
+          byName.set(key, {
+            name: member.name,
+            totalON: 0,
+            totalOFF: 0,
+            totalI: 0,
+            totalSB: 0,
+            totalNS: 0,
+            totalOther: 0
+          });
+          order.push(key);
+        }
+        const agg = byName.get(key);
+        agg.totalON += Number(member.totalON) || 0;
+        agg.totalOFF += Number(member.totalOFF) || 0;
+        agg.totalI += Number(member.totalI) || 0;
+        agg.totalSB += Number(member.totalSB) || 0;
+        agg.totalNS += Number(member.totalNS) || 0;
+        agg.totalOther += Number(member.totalOther) || 0;
+      });
+    });
+
+    const combinedSummary = order.map(function (key) {
+      return byName.get(key);
+    });
+
+    const stats = {
+      totalMembers: combinedSummary.length,
+      totalON: 0,
+      totalOFF: 0,
+      totalI: 0,
+      totalSB: 0,
+      totalNS: 0,
+      totalOther: 0
+    };
+
+    combinedSummary.forEach(function (item) {
+      stats.totalON += item.totalON;
+      stats.totalOFF += item.totalOFF;
+      stats.totalI += item.totalI;
+      stats.totalSB += item.totalSB;
+      stats.totalNS += item.totalNS;
+      stats.totalOther += item.totalOther;
+    });
+
+    return {
+      success: true,
+      month: 'all',
+      monthName: 'Semua Bulan',
+      sheetName: (months || []).length + ' Sheet (Des 2026 – Mei 2027)',
+      team: combinedSummary,
+      memberSummary: combinedSummary,
+      stats: stats,
+      updatedAt: (months && months[0] && months[0].updatedAt) || '-'
+    };
+  }
+
+  function loadSchedule(monthKey) {
+    const reqId = ++scheduleRequestId;
+    clearTimeout(scheduleTimeoutTimer);
+
+    isLoading = true;
+    setLoadingState(true);
+    showMessage('', '');
+    if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
+      renderDashboardLoading('dashboardScheduleContent', 'Memuat jadwal tim...');
+    }
+
+    setScheduleLoading();
+    setRecapLoading();
+
+    scheduleTimeoutTimer = setTimeout(function () {
+      if (reqId !== scheduleRequestId || !isLoading) return;
+      isLoading = false;
+      setLoadingState(false);
+      const timeoutMsg = 'Koneksi ke server Apps Script terlalu lama (timeout). Klik Coba Lagi atau Refresh Data.';
+      if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
+        renderDashboardError('dashboardScheduleContent', 'schedule', 'jadwal tim', timeoutMsg);
+      }
+      showError(timeoutMsg);
+    }, 30000);
+
+    const runner = google.script.run
+      .withSuccessHandler(function (result) {
+        if (reqId !== scheduleRequestId) return;
+        clearTimeout(scheduleTimeoutTimer);
+        isLoading = false;
+        setLoadingState(false);
+
+        if (!result || !result.success) {
+          if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
+            renderDashboardError(
+              'dashboardScheduleContent',
+              'schedule',
+              'jadwal tim',
+              result && result.message ? result.message : 'Data jadwal gagal dimuat.'
+            );
+          }
+          showError(
+            result && result.message
+              ? result.message
+              : 'Data jadwal gagal dimuat.'
+          );
+          return;
+        }
+
+        if (monthKey === 'all') {
+          allMonthsData = result.months || [];
+          currentData = aggregateAllMonths(allMonthsData);
+          currentData.sheetName = result.sheetName || currentData.sheetName;
+          currentData.updatedAt = result.updatedAt || currentData.updatedAt;
+          const syncedAgenda = allMonthsData.find(function (m) { return m.month === agendaMonthKey; });
+          if (syncedAgenda) agendaMonthData = syncedAgenda;
+        } else {
+          allMonthsData = null;
+          currentData = result;
+          if (result.month === agendaMonthKey) agendaMonthData = result;
+        }
+
+        renderDashboardSchedule(currentData);
+        populateMemberFilter(currentData.team);
+        renderSchedule(currentData);
+        renderRecap(currentData);
+        renderStatistics(currentData);
+        updateFooter(currentData);
+        updateReportPeriod();
+
+        showMessage(
+          monthKey === 'all'
+            ? 'Semua bulan (' + allMonthsData.length + ' sheet) berhasil dimuat.'
+            : 'Data jadwal berhasil dimuat.',
+          'success'
+        );
+      })
+      .withFailureHandler(function (error) {
+        if (reqId !== scheduleRequestId) return;
+        clearTimeout(scheduleTimeoutTimer);
+        isLoading = false;
+        setLoadingState(false);
+        if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
+          renderDashboardError(
+            'dashboardScheduleContent',
+            'schedule',
+            'jadwal tim',
+            error && error.message ? error.message : 'Terjadi kesalahan saat mengambil data.'
+          );
+        }
+
+        showError(
+          error && error.message
+            ? error.message
+            : 'Terjadi kesalahan saat mengambil data.'
+        );
+      });
+
+    if (monthKey === 'all') {
+      runner.getAllSchedules();
+    } else {
+      runner.getSchedule(monthKey);
+    }
+  }
+
+  function bindActivityPeriodFilter() {
+    const sel = $('activityPeriodSelect');
+    if (sel) {
+      sel.value = activityChartPeriod;
+      sel.addEventListener('change', function () {
+        activityChartPeriod = this.value || 'week';
+        if (latestActivityResult) {
+          renderActivityBarChart(latestActivityResult);
+        }
+      });
+    }
+
+    const agendaSel = $('agendaMonthSelect');
+    if (agendaSel) {
+      const todayIso = getTodayIso();
+      const todayYm = todayIso.slice(0, 7);
+      const validMonths = ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05'];
+      agendaMonthKey = validMonths.indexOf(todayYm) !== -1 ? todayYm : DEFAULT_AGENDA_MONTH;
+      agendaSel.value = agendaMonthKey;
+
+      agendaSel.addEventListener('change', function () {
+        const val = this.value;
+        if (!val) return;
+        agendaMonthKey = val;
+        agendaSelectedDayIdx = -1;
+        loadAgendaMonth(val);
+      });
+    }
+  }
+
+  function loadAgendaMonth(monthKey) {
+    renderDashboardLoading('dashboardScheduleContent', 'Memuat jadwal tim...');
+
+    // Reuse cached month if already available
+    if (currentData && currentMonth === monthKey && Array.isArray(currentData.calendar)) {
+      agendaMonthData = currentData;
+      renderDashboardSchedule(currentData);
+      return;
+    }
+    if (Array.isArray(allMonthsData)) {
+      const found = allMonthsData.find(function (m) { return m.month === monthKey; });
+      if (found) {
+        agendaMonthData = found;
+        renderDashboardSchedule(found);
+        return;
+      }
+    }
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        if (!result || !result.success) {
+          renderDashboardError(
+            'dashboardScheduleContent',
+            'schedule',
+            'jadwal tim',
+            result && result.message ? result.message : 'Data jadwal gagal dimuat.'
+          );
+          return;
+        }
+        agendaMonthData = result;
+        renderDashboardSchedule(result);
+        if (!currentData) {
+          updateFooter(result);
+        }
+      })
+      .withFailureHandler(function (error) {
+        renderDashboardError(
+          'dashboardScheduleContent',
+          'schedule',
+          'jadwal tim',
+          error && error.message ? error.message : 'Terjadi kesalahan saat mengambil data.'
+        );
+      })
+      .getSchedule(monthKey);
+  }
+
+  function loadDashboardSummaries() {
+    loadDashboardActivitySummary();
+    loadDashboardInventorySummary();
+    if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
+      loadAgendaMonth(agendaMonthKey);
+    }
+  }
+
+  function loadDashboardActivitySummary() {
+    renderDashboardLoading('dashboardActivityContent', 'Memuat aktivitas...');
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        if (!result || !result.success) {
+          renderDashboardError(
+            'dashboardActivityContent',
+            'activity',
+            'aktivitas',
+            result && result.message ? result.message : 'Data aktivitas gagal dimuat.'
+          );
+          return;
+        }
+        latestActivityResult = result;
+        renderDashboardActivity(result);
+        renderActivityBarChart(result);
+      })
+      .withFailureHandler(function (error) {
+        renderDashboardError(
+          'dashboardActivityContent',
+          'activity',
+          'aktivitas',
+          error && error.message ? error.message : 'Terjadi kesalahan saat mengambil data.'
+        );
+      })
+      .getDailyActivities({});
+  }
+
+  function loadDashboardInventorySummary() {
+    renderDashboardLoading('dashboardInventoryContent', 'Memuat inventaris...');
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        if (!result || !result.success) {
+          renderDashboardError(
+            'dashboardInventoryContent',
+            'inventory',
+            'inventaris',
+            result && result.message ? result.message : 'Data inventaris gagal dimuat.'
+          );
+          return;
+        }
+        latestInventoryResult = result;
+        renderDashboardInventory(result);
+      })
+      .withFailureHandler(function (error) {
+        renderDashboardError(
+          'dashboardInventoryContent',
+          'inventory',
+          'inventaris',
+          error && error.message ? error.message : 'Terjadi kesalahan saat mengambil data.'
+        );
+      })
+      .getInventoryData({});
+  }
+
+  function resolveTodayScheduleSource(data) {
+    const todayIso = getTodayIso();
+    const candidates = [];
+
+    if (agendaMonthData && Array.isArray(agendaMonthData.calendar)) {
+      candidates.push(agendaMonthData);
+    }
+    if (currentMonth === 'all' && Array.isArray(allMonthsData) && allMonthsData.length > 0) {
+      allMonthsData.forEach(function (m) {
+        candidates.push(m);
+      });
+    } else if (data && Array.isArray(data.calendar)) {
+      candidates.push(data);
+    }
+
+    for (let i = 0; i < candidates.length; i++) {
+      const m = candidates[i];
+      const cal = Array.isArray(m.calendar) ? m.calendar : [];
+      const dayIdx = cal.findIndex(function (d) {
+        return String(d.date || '') === todayIso;
+      });
+      if (dayIdx !== -1) {
+        return {
+          found: true,
+          dateIso: todayIso,
+          monthData: m,
+          dayIndex: dayIdx,
+          dayInfo: cal[dayIdx]
+        };
+      }
+    }
+
+    return {
+      found: false,
+      dateIso: todayIso,
+      monthData: data,
+      dayIndex: -1,
+      dayInfo: null
+    };
+  }
+
+  function updateOnTodayKpi(data) {
+    const src = resolveTodayScheduleSource(data);
+    if (!src.found) {
+      setText('kpiOnToday', '—');
+      return;
+    }
+    const members = Array.isArray(src.monthData.team) ? src.monthData.team : [];
+    let onCount = 0;
+    members.forEach(function (m) {
+      const st = normalizeStatus(m.shifts && m.shifts[src.dayIndex] ? m.shifts[src.dayIndex] : '');
+      if (st === 'ON') onCount++;
+    });
+    setText('kpiOnToday', onCount);
+  }
+
+  function buildAgendaDetailHtml(monthData, dayIdx) {
+    const cal = Array.isArray(monthData.calendar) ? monthData.calendar : [];
+    const members = Array.isArray(monthData.team) ? monthData.team : [];
+    const dayInfo = cal[dayIdx];
+    if (!dayInfo) return '';
+
+    const title = (dayInfo.dayName || '') + ', ' + dayInfo.day + ' ' + (monthData.monthName || '');
+    const holidayTag = dayInfo.holidayName
+      ? `<span class="ref-chip" style="color:var(--red);border-color:rgba(220,38,38,0.3);">${escapeHtml(dayInfo.holidayName)}</span>`
+      : '';
+
+    const chips = members.map(function (m) {
+      const st = normalizeStatus(m.shifts && m.shifts[dayIdx] ? m.shifts[dayIdx] : '');
+      let cls = '';
+      if (st === 'ON') cls = 'ref-chip-on';
+      else if (st === 'OFF') cls = 'ref-chip-off';
+      else if (st === 'I') cls = 'ref-chip-i';
+      else if (st === 'SB') cls = 'ref-chip-sb';
+      else if (st === 'NS') cls = 'ref-chip-ns';
+      return `<span class="ref-chip ${cls}">${escapeHtml(m.name)}: ${escapeHtml(st || '-')}</span>`;
+    }).join('');
+
+    return `
+      <div class="ref-day-detail">
+        <div class="ref-day-detail-head">
+          <strong>${escapeHtml(title.trim())}</strong>
+          ${holidayTag}
+        </div>
+        <div class="ref-day-chips">${chips || '<span class="ref-chip">Belum ada data anggota</span>'}</div>
+      </div>
+    `;
+  }
+
+  function renderDashboardSchedule(data) {
+    updateOnTodayKpi(data);
+
+    // Pick month to render in agenda calendar
+    let targetMonth = null;
+    if (agendaMonthData && agendaMonthData.month === agendaMonthKey && Array.isArray(agendaMonthData.calendar)) {
+      targetMonth = agendaMonthData;
+    } else if (data && Array.isArray(data.calendar)) {
+      targetMonth = data;
+      agendaMonthKey = data.month || agendaMonthKey;
+      agendaMonthData = data;
+      const sel = $('agendaMonthSelect');
+      if (sel && sel.value !== agendaMonthKey) sel.value = agendaMonthKey;
+    } else if (Array.isArray(allMonthsData) && allMonthsData.length > 0) {
+      const match = allMonthsData.find(function (m) { return m.month === agendaMonthKey; });
+      targetMonth = match || allMonthsData[0];
+      agendaMonthKey = targetMonth.month;
+      agendaMonthData = targetMonth;
+    }
+
+    if (!targetMonth || !Array.isArray(targetMonth.calendar) || !targetMonth.calendar.length) {
+      renderDashboardEmpty('dashboardScheduleContent', 'Belum ada data jadwal untuk bulan ini.');
+      return;
+    }
+
+    const cal = targetMonth.calendar;
+    const members = Array.isArray(targetMonth.team) ? targetMonth.team : [];
+    const todayIso = getTodayIso();
+
+    if (agendaSelectedDayIdx < 0 || agendaSelectedDayIdx >= cal.length) {
+      const todayIdx = cal.findIndex(function (d) { return String(d.date || '') === todayIso; });
+      agendaSelectedDayIdx = todayIdx !== -1 ? todayIdx : 0;
+    }
+
+    const dayOffsetMon = {
+      'Senin': 0, 'Selasa': 1, 'Rabu': 2, 'Kamis': 3,
+      'Jumat': 4, 'Sabtu': 5, 'Minggu': 6
+    };
+    const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const firstOffset = dayOffsetMon[cal[0].dayName] || 0;
+    const totalCells = Math.ceil((firstOffset + cal.length) / 7) * 7;
+    const trailing = totalCells - (firstOffset + cal.length);
+
+    let cellsHtml = '';
+    for (let i = 0; i < firstOffset; i++) {
+      cellsHtml += `<div class="ref-agenda-cell is-muted"></div>`;
+    }
+
+    cal.forEach(function (day, idx) {
+      const isToday = String(day.date || '') === todayIso;
+      const isSelected = idx === agendaSelectedDayIdx;
+      const isRed = Boolean(day.isRed);
+      const hasOn = members.some(function (m) {
+        return normalizeStatus(m.shifts && m.shifts[idx] ? m.shifts[idx] : '') === 'ON';
+      });
+      const isHoliday = Boolean(day.isHoliday || day.isCollectiveLeave);
+
+      const classes = ['ref-agenda-cell'];
+      if (isRed) classes.push('is-red');
+      if (isToday) classes.push('is-today');
+      if (isSelected) classes.push('is-selected');
+
+      let dots = '';
+      if (hasOn) dots += '<span class="ref-agenda-dot dot-on" title="Ada tim ON"></span>';
+      if (isHoliday) dots += '<span class="ref-agenda-dot dot-holiday" title="' + escapeHtml(day.holidayName || 'Libur') + '"></span>';
+
+      cellsHtml += `
+        <button type="button" class="${classes.join(' ')}" data-agenda-day-idx="${idx}" title="${escapeHtml(day.holidayName || day.dayName || '')}">
+          <span>${day.day}</span>
+          <span class="ref-agenda-dots">${dots}</span>
+        </button>
+      `;
+    });
+
+    for (let j = 0; j < trailing; j++) {
+      cellsHtml += `<div class="ref-agenda-cell is-muted"></div>`;
+    }
+
+    renderDashboardContent('dashboardScheduleContent', `
+      <div class="ref-agenda-grid">
+        <div class="ref-agenda-weekdays">
+          ${weekdays.map(function (w) { return `<div>${w}</div>`; }).join('')}
+        </div>
+        <div class="ref-agenda-days">${cellsHtml}</div>
+      </div>
+      <div id="refAgendaDetail">${buildAgendaDetailHtml(targetMonth, agendaSelectedDayIdx)}</div>
+    `);
+
+    const container = $('dashboardScheduleContent');
+    if (container) {
+      container.querySelectorAll('[data-agenda-day-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = Number(this.dataset.agendaDayIdx);
+          if (isNaN(idx)) return;
+          agendaSelectedDayIdx = idx;
+          container.querySelectorAll('[data-agenda-day-idx]').forEach(function (b) {
+            b.classList.toggle('is-selected', Number(b.dataset.agendaDayIdx) === idx);
+          });
+          const detailEl = $('refAgendaDetail');
+          if (detailEl) {
+            detailEl.innerHTML = buildAgendaDetailHtml(targetMonth, idx);
+          }
+        });
+      });
+    }
+  }
+
+  function normalizeActivityDate(raw) {
+    const str = String(raw || '').trim();
+    if (!str) return '';
+    const iso = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const dmy = str.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
+    if (dmy) return dmy[3] + '-' + dmy[2] + '-' + dmy[1];
+    return '';
+  }
+
+  function isDoneStatus(status) {
+    const s = String(status || '').toLowerCase();
+    return s.includes('selesai') || s.includes('done');
+  }
+
+  function renderDashboardActivity(result) {
+    const stats = result.overallStats || {};
+    const items = Array.isArray(result.items) ? result.items : [];
+    const total = dashboardCount(stats.total || items.length);
+    const done = dashboardCount(stats.done);
+
+    setText('kpiDoneActivity', done);
+    setText('actTotalCount', '(' + total + ')');
+    setText('actRatioText', done + '/' + total + ' Selesai');
+
+    if (!items.length) {
+      renderDashboardEmpty(
+        'dashboardActivityContent',
+        'Belum ada catatan aktivitas. Tambahkan melalui menu Daily Activity.'
+      );
+      return;
+    }
+
+    const sorted = items.slice().sort(function (a, b) {
+      const da = normalizeActivityDate(a.date) + ' ' + String(a.time || '');
+      const db = normalizeActivityDate(b.date) + ' ' + String(b.time || '');
+      return db.localeCompare(da);
+    });
+
+    const listHtml = sorted.slice(0, 5).map(function (item) {
+      const status = String(item.status || 'Belum diatur');
+      const stLow = status.toLowerCase();
+      const doneFlag = isDoneStatus(status);
+      let checkCls = '';
+      let checkIcon = '';
+
+      if (doneFlag) {
+        checkCls = 'is-done';
+        checkIcon = '<i data-lucide="check"></i>';
+      } else if (stLow.includes('proses') || stLow.includes('progress')) {
+        checkCls = 'is-progress';
+        checkIcon = '<i data-lucide="clock"></i>';
+      } else if (stLow.includes('pending')) {
+        checkCls = 'is-pending';
+        checkIcon = '<i data-lucide="alert-circle"></i>';
+      }
+
+      const metaParts = [];
+      if (item.date) metaParts.push(item.date);
+      if (item.pic) metaParts.push(item.pic);
+      if (!metaParts.length) metaParts.push(status);
+
+      return `
+        <li class="ref-assign-item ${doneFlag ? 'is-done' : ''}">
+          <div class="ref-assign-copy">
+            <p class="ref-assign-title">${escapeHtml(item.activity || '-')}</p>
+            <div class="ref-assign-meta">${escapeHtml(metaParts.join(' · '))}</div>
+          </div>
+          <span class="ref-assign-check ${checkCls}" title="${escapeHtml(status)}">${checkIcon}</span>
+        </li>
+      `;
+    }).join('');
+
+    renderDashboardContent('dashboardActivityContent', `<ul class="ref-assign-list">${listHtml}</ul>`);
+  }
+
+  function renderActivityBarChart(result) {
+    const canvas = $('activityBarChart');
+    const emptyEl = $('activityChartState');
+    if (!canvas || !emptyEl) return;
+
+    const items = Array.isArray(result && result.items) ? result.items : [];
+
+    if (!window.Chart) {
+      emptyEl.style.display = 'flex';
+      emptyEl.textContent = 'Grafik tidak tersedia saat ini.';
+      canvas.style.display = 'none';
+      return;
+    }
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#94a3b8' : '#64748b';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)';
+
+    const doneByDate = Object.create(null);
+    const openByDate = Object.create(null);
+
+    items.forEach(function (item) {
+      const d = normalizeActivityDate(item.date);
+      if (!d) return;
+      if (isDoneStatus(item.status)) {
+        doneByDate[d] = (doneByDate[d] || 0) + 1;
+      } else {
+        openByDate[d] = (openByDate[d] || 0) + 1;
+      }
+    });
+
+    const labels = [];
+    const doneValues = [];
+    const openValues = [];
+    const today = new Date();
+    const shortDays = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    if (activityChartPeriod === 'week') {
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        const iso = d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0');
+        labels.push(shortDays[d.getDay()]);
+        doneValues.push(doneByDate[iso] || 0);
+        openValues.push(openByDate[iso] || 0);
+      }
+    } else {
+      const year = today.getFullYear();
+      const month = today.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        labels.push(String(day));
+        doneValues.push(doneByDate[iso] || 0);
+        openValues.push(openByDate[iso] || 0);
+      }
+    }
+
+    const totalDone = doneValues.reduce(function (a, b) { return a + b; }, 0);
+    const totalOpen = openValues.reduce(function (a, b) { return a + b; }, 0);
+
+    if (totalDone + totalOpen === 0) {
+      if (activityBarChartInstance) {
+        activityBarChartInstance.destroy();
+        activityBarChartInstance = null;
+      }
+      canvas.style.display = 'none';
+      emptyEl.style.display = 'flex';
+      emptyEl.textContent = activityChartPeriod === 'week'
+        ? 'Belum ada aktivitas 7 hari terakhir.'
+        : 'Belum ada aktivitas bulan ini.';
+      return;
+    }
+
+    emptyEl.style.display = 'none';
+    canvas.style.display = 'block';
+
+    if (activityBarChartInstance) {
+      activityBarChartInstance.destroy();
+    }
+
+    activityBarChartInstance = new window.Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Selesai',
+            data: doneValues,
+            backgroundColor: '#3b76ef',
+            borderRadius: 99,
+            borderSkipped: false,
+            maxBarThickness: activityChartPeriod === 'week' ? 14 : 10
+          },
+          {
+            label: 'Proses / Pending',
+            data: openValues,
+            backgroundColor: '#f59e42',
+            borderRadius: 99,
+            borderSkipped: false,
+            maxBarThickness: activityChartPeriod === 'week' ? 14 : 10
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: isDark ? '#1e293b' : '#0f172a',
+            padding: 10,
+            cornerRadius: 8,
+            titleFont: { family: 'Inter', weight: '600' },
+            bodyFont: { family: 'Inter' }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            grid: { display: false },
+            ticks: {
+              color: textColor,
+              font: { family: 'Inter', size: 11 }
+            }
+          },
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: {
+              precision: 0,
+              color: textColor,
+              font: { family: 'Inter', size: 11 }
+            },
+            grid: {
+              color: gridColor
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function getInvConditionColor(name) {
+    const low = String(name || '').toLowerCase();
+    if (low.includes('baik') && !low.includes('tidak')) return '#16a34a';
+    if (low.includes('perhatian') || low.includes('pengecekan') || low.includes('ringan') || low.includes('servis') || low.includes('maintenance')) return '#d97706';
+    if (low.includes('berat') || low.includes('rusak') || low.includes('mati')) return '#dc2626';
+    return '#64748b';
+  }
+
+  function renderDashboardInventory(result) {
+    const items = Array.isArray(result.items) ? result.items : [];
+    const stats = result.stats || {};
+
+    setText('kpiAttentionDevices', dashboardCount(stats.attentionUnits));
+
+    if (!items.length) {
+      if (inventoryDonutChartInstance) {
+        inventoryDonutChartInstance.destroy();
+        inventoryDonutChartInstance = null;
+      }
+      setText('invCategoryCount', '(0)');
+      renderDashboardEmpty(
+        'dashboardInventoryContent',
+        'Belum ada barang inventaris. Tambahkan perangkat melalui menu Inventaris IT.'
+      );
+      return;
+    }
+
+    const condMap = Object.create(null);
+    const catMap = Object.create(null);
+    let totalUnits = 0;
+
+    items.forEach(function (item) {
+      const qty = dashboardCount(item.quantity) || 1;
+      const cond = String(item.condition || 'Lainnya').trim() || 'Lainnya';
+      const condLow = cond.toLowerCase();
+      const isGood = condLow.includes('baik') && !condLow.includes('tidak');
+      const cat = String(item.category || 'Lainnya').trim() || 'Lainnya';
+
+      totalUnits += qty;
+      condMap[cond] = (condMap[cond] || 0) + qty;
+
+      if (!catMap[cat]) {
+        catMap[cat] = { category: cat, totalUnits: 0, goodUnits: 0 };
+      }
+      catMap[cat].totalUnits += qty;
+      if (isGood) catMap[cat].goodUnits += qty;
+    });
+
+    const displayTotal = dashboardCount(stats.totalUnits) || totalUnits;
+    const condKeys = Object.keys(condMap);
+    const condPillsHtml = condKeys.map(function (cond) {
+      const color = getInvConditionColor(cond);
+      return `
+        <span class="ref-inv-cond-pill">
+          <span class="ref-inv-cond-dot" style="background:${color}"></span>
+          <span>${escapeHtml(cond)}</span>
+          <strong>${condMap[cond]}</strong>
+        </span>
+      `;
+    }).join('');
+
+    const categories = Object.keys(catMap)
+      .map(function (k) {
+        const entry = catMap[k];
+        entry.goodPct = entry.totalUnits > 0
+          ? Math.round((entry.goodUnits / entry.totalUnits) * 100)
+          : 0;
+        return entry;
+      })
+      .sort(function (a, b) { return b.totalUnits - a.totalUnits; });
+
+    setText('invCategoryCount', '(' + categories.length + ')');
+
+    const catHtml = categories.slice(0, 4).map(function (cat) {
+      let tone = 'good';
+      if (cat.goodPct < 40) tone = 'bad';
+      else if (cat.goodPct < 80) tone = 'warn';
+      const barWidth = cat.goodPct;
+      const barColorClass = 'fill-' + tone;
+      return `
+        <div class="ref-inv-cat-row">
+          <div class="ref-inv-cat-head">
+            <span class="ref-inv-cat-name" title="${escapeHtml(cat.category)}">${escapeHtml(cat.category)}</span>
+            <span class="ref-inv-cat-meta">
+              <span>${cat.totalUnits} unit</span>
+              <span class="ref-inv-pct-badge pct-${tone}">${cat.goodPct}% Baik</span>
+            </span>
+          </div>
+          <div class="ref-inv-bar-track">
+            <div class="ref-inv-bar-fill ${barColorClass}" style="width:${barWidth}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    renderDashboardContent('dashboardInventoryContent', `
+      <div class="ref-inv-overview">
+        <div class="ref-inv-donut-box">
+          <canvas id="inventoryDonutChart" aria-label="Grafik kondisi inventaris"></canvas>
+          <div class="ref-inv-donut-center">
+            <strong>${displayTotal}</strong>
+            <span>Total Unit</span>
+          </div>
+        </div>
+        <div class="ref-inv-right">
+          <div class="ref-inv-cond-pills">${condPillsHtml}</div>
+          <div class="ref-inv-cat-list">${catHtml}</div>
+        </div>
+      </div>
+    `);
+
+    const canvas = $('inventoryDonutChart');
+    if (canvas && window.Chart) {
+      if (inventoryDonutChartInstance) {
+        inventoryDonutChartInstance.destroy();
+      }
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      inventoryDonutChartInstance = new window.Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: condKeys,
+          datasets: [{
+            data: condKeys.map(function (k) { return condMap[k]; }),
+            backgroundColor: condKeys.map(getInvConditionColor),
+            borderWidth: 2,
+            borderColor: isDark ? '#111827' : '#ffffff',
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '72%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#1e293b' : '#0f172a',
+              padding: 9,
+              cornerRadius: 8
+            }
+          }
+        }
+      });
+    }
+  }
+
+  function dashboardCount(value) {
+    return Math.max(0, Math.floor(Number(value) || 0));
+  }
+
+  function renderDashboardLoading(containerId, message) {
+    renderDashboardContent(
+      containerId,
+      `<p class="ref-state" role="status">${escapeHtml(message)}</p>`,
+      true
+    );
+  }
+
+  function renderDashboardEmpty(containerId, message) {
+    renderDashboardContent(
+      containerId,
+      `<p class="ref-state" role="status">${escapeHtml(message)}</p>`
+    );
+  }
+
+  function renderDashboardError(containerId, panel, label, message) {
+    renderDashboardContent(containerId, `
+      <div role="alert" class="ref-state">
+        <p class="ref-state-error">Gagal memuat ${escapeHtml(label)}: ${escapeHtml(message)}</p>
+        <button type="button" class="ref-select dashboard-retry-button"
+          data-dashboard-retry="${panel}">Coba muat ulang</button>
+      </div>
+    `);
+  }
+
+  function renderDashboardContent(containerId, html, loading) {
+    const container = $(containerId);
+    if (!container) return;
+    container.innerHTML = html;
+    container.setAttribute('aria-busy', loading ? 'true' : 'false');
+    refreshLucideIcons();
+  }
+
+  function setLoadingState(loading) {
+    const refreshButton = $('refreshButton');
+
+    if (refreshButton) {
+      refreshButton.disabled = loading;
+      refreshButton.innerHTML = loading
+        ? '<span>↻</span> Memuat...'
+        : '<span>↻</span> Refresh Data';
+    }
+  }
+
+  function setScheduleLoading() {
+    const container = $('scheduleContainer');
+
+    if (!container) return;
+
+    container.innerHTML = `
+      <div class="loading">
+        <div class="loading-spinner"></div>
+        <span>Memuat jadwal...</span>
+      </div>
+    `;
+  }
+
+  function setRecapLoading() {
+    const body = $('recapBody');
+
+    if (!body) return;
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty-state">
+          Memuat rekap anggota...
+        </td>
+      </tr>
+    `;
+  }
+
+  /* =====================================
+     RENDER SCHEDULE
+  ===================================== */
+
+  function renderSchedule(data) {
+    const container = $('scheduleContainer');
+    if (!container) return;
+
+    if (currentMonth === 'all' && Array.isArray(allMonthsData) && allMonthsData.length > 0) {
+      let stackHtml = '<div class="month-stack">';
+
+      allMonthsData.forEach(function (monthData) {
+        const stats = monthData.stats || {};
+        const otherTotal =
+          (Number(stats.totalI) || 0) +
+          (Number(stats.totalSB) || 0) +
+          (Number(stats.totalNS) || 0) +
+          (Number(stats.totalOther) || 0);
+
+        const bodyHtml = currentView === 'calendar'
+          ? buildCalendarHtml(monthData)
+          : buildTableHtml(monthData);
+
+        stackHtml += `
+          <div class="month-stack-card" data-month-card="${escapeHtml(monthData.month)}">
+            <div class="month-stack-header">
+              <div class="month-stack-title">
+                <span>${escapeHtml(monthData.monthName)}</span>
+                <span class="month-stack-badge">${Number(monthData.totalDays) || 0} hari</span>
+              </div>
+              <div class="month-stack-stats">
+                <span class="month-stat-pill month-stat-on">ON: ${Number(stats.totalON) || 0}</span>
+                <span class="month-stat-pill month-stat-off">OFF: ${Number(stats.totalOFF) || 0}</span>
+                <span class="month-stat-pill month-stat-other">Lainnya: ${otherTotal}</span>
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      });
+
+      stackHtml += '</div>';
+      container.innerHTML = stackHtml;
+      return;
+    }
+
+    container.innerHTML = currentView === 'calendar'
+      ? buildCalendarHtml(data)
+      : buildTableHtml(data);
+  }
+
+  function renderCalendarView(data) {
+    const container = $('scheduleContainer');
+    if (container) container.innerHTML = buildCalendarHtml(data);
+  }
+
+  function buildCalendarHtml(data) {
+    const allMembers = Array.isArray(data.team) ? data.team : [];
+    const calendar = Array.isArray(data.calendar) ? data.calendar : [];
+
+    if (allMembers.length === 0 || calendar.length === 0) {
+      return `
+        <div class="empty-state">
+          Data jadwal belum tersedia.
+        </div>
+      `;
+    }
+
+    const members = selectedMemberFilter === 'all'
+      ? allMembers
+      : allMembers.filter(function (m) {
+          return String(m.name || '').trim().toLowerCase() === String(selectedMemberFilter);
+        });
+
+    if (members.length === 0) {
+      return '<div class="empty-state">Anggota tidak ditemukan pada bulan ini.</div>';
+    }
+
+    const dayOffsetMon = {
+      'Senin': 0,
+      'Selasa': 1,
+      'Rabu': 2,
+      'Kamis': 3,
+      'Jumat': 4,
+      'Sabtu': 5,
+      'Minggu': 6
+    };
+
+    const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const firstOffset = dayOffsetMon[calendar[0].dayName] || 0;
+    const totalCells = Math.ceil((firstOffset + calendar.length) / 7) * 7;
+    const trailingCells = totalCells - (firstOffset + calendar.length);
+    const monthAttr = escapeHtml(data.month || currentMonth);
+
+    let html = `
+      <div class="calendar-grid-wrapper">
+        <div class="calendar-weekdays">
+    `;
+
+    weekdays.forEach(function (label, idx) {
+      const redCls = idx === 6 ? 'weekday-red' : '';
+      html += `<div class="calendar-weekday ${redCls}">${label}</div>`;
+    });
+
+    html += `
+        </div>
+        <div class="calendar-grid">
+    `;
+
+    for (let i = 0; i < firstOffset; i++) {
+      html += '<div class="calendar-cell calendar-cell-empty"></div>';
+    }
+
+    calendar.forEach(function (day, dayIndex) {
+      const redClass = day.isRed ? 'calendar-cell-red' : '';
+      const weekendClass = day.dayName === 'Sabtu' ? 'calendar-cell-sat' : '';
+      const holidayLabel = day.holidayName
+        ? `<span class="calendar-holiday-tag" title="${escapeHtml(day.holidayName)}">${escapeHtml(day.holidayName)}</span>`
+        : '';
+
+      html += `
+        <div class="calendar-cell ${redClass} ${weekendClass}">
+          <div class="calendar-date-header">
+            <span class="calendar-date-number">${day.day}</span>
+            ${holidayLabel}
+          </div>
+          <div class="calendar-member-list">
+      `;
+
+      members.forEach(function (member) {
+        const status = normalizeStatus(
+          member.shifts && member.shifts[dayIndex]
+            ? member.shifts[dayIndex]
+            : ''
+        );
+        const statusClass = getStatusClass(status);
+
+        html += `
+          <div class="calendar-member-row">
+            <span class="calendar-member-label" title="${escapeHtml(member.name)}">${escapeHtml(member.name)}</span>
+            <select
+              class="shift-select cal-shift-select ${statusClass}"
+              data-month="${monthAttr}"
+              data-row="${Number(member.rowNumber)}"
+              data-day="${Number(day.day)}"
+              data-original="${escapeHtml(status)}"
+              aria-label="${escapeHtml(member.name)} tanggal ${day.day} ${escapeHtml(data.monthName || '')}"
+              title="${escapeHtml(member.name)} - ${day.day} ${escapeHtml(data.monthName || '')}"
+              onchange="window.ITSchedule.updateShift(this)"
+            >
+        `;
+
+        STATUS_OPTIONS.forEach(function (option) {
+          const selected = option === status ? 'selected' : '';
+          html += `<option value="${option}" ${selected}>${option === '' ? '-' : option}</option>`;
+        });
+
+        html += `
+            </select>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+    });
+
+    for (let j = 0; j < trailingCells; j++) {
+      html += '<div class="calendar-cell calendar-cell-empty"></div>';
+    }
+
+    html += `
+        </div>
+      </div>
+    `;
+
+    return html;
+  }
+
+  function renderTableView(data) {
+    const container = $('scheduleContainer');
+    if (container) container.innerHTML = buildTableHtml(data);
+  }
+
+  function buildTableHtml(data) {
+    const members = Array.isArray(data.team)
+      ? data.team
+      : [];
+
+    const calendar = Array.isArray(data.calendar)
+      ? data.calendar
+      : [];
+
+    if (members.length === 0 || calendar.length === 0) {
+      return `
+        <div class="empty-state">
+          Data jadwal belum tersedia.
+        </div>
+      `;
+    }
+
+    const monthAttr = escapeHtml(data.month || currentMonth);
+
+    let html = `
+      <div class="schedule-table-wrapper">
+        <table class="schedule-table">
+          <thead>
+            <tr>
+              <th class="member-column sticky-column">
+                Nama Anggota
+              </th>
+    `;
+
+    calendar.forEach(function (day) {
+      const redClass = day.isRed ? 'red-day' : '';
+
+      const holidayTitle = escapeHtml(
+        day.holidayName || (
+          day.isSunday ? 'Hari Minggu' : ''
+        )
+      );
+
+      html += `
+        <th class="date-column ${redClass}"
+            title="${holidayTitle}">
+          <span class="date-number">${day.day}</span>
+          <span class="date-name">${escapeHtml(day.shortDay)}</span>
+        </th>
+      `;
+    });
+
+    html += `
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    members.forEach(function (member, memberIndex) {
+      html += `
+        <tr>
+          <td class="member-name sticky-column">
+            <span class="member-number">
+              ${memberIndex + 1}
+            </span>
+            <span>${escapeHtml(member.name)}</span>
+          </td>
+      `;
+
+      calendar.forEach(function (day, dayIndex) {
+        const status = normalizeStatus(
+          member.shifts && member.shifts[dayIndex]
+            ? member.shifts[dayIndex]
+            : ''
+        );
+
+        const statusClass = getStatusClass(status);
+        const holidayClass = day.isRed ? 'holiday-cell' : '';
+
+        html += `
+          <td class="schedule-cell ${holidayClass}">
+            <select
+              class="shift-select ${statusClass}"
+              data-month="${monthAttr}"
+              data-row="${Number(member.rowNumber)}"
+              data-day="${Number(day.day)}"
+              data-original="${escapeHtml(status)}"
+              aria-label="${escapeHtml(member.name)} tanggal ${day.day} ${escapeHtml(data.monthName || '')}"
+              title="${escapeHtml(member.name)} - ${day.day} ${escapeHtml(data.monthName || '')}"
+              onchange="window.ITSchedule.updateShift(this)"
+            >
+        `;
+
+        STATUS_OPTIONS.forEach(function (option) {
+          const selected = option === status ? 'selected' : '';
+
+          html += `
+            <option value="${option}" ${selected}>
+              ${option === '' ? '-' : option}
+            </option>
+          `;
+        });
+
+        html += `
+            </select>
+          </td>
+        `;
+      });
+
+      html += '</tr>';
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    return html;
+  }
+
+  /* =====================================
+     UPDATE SHIFT
+  ===================================== */
+
+  function updateShift(selectElement) {
+    if (!selectElement || selectElement.disabled) return;
+
+    const targetMonth = selectElement.dataset.month || currentMonth;
+    const rowNumber = Number(selectElement.dataset.row);
+    const day = Number(selectElement.dataset.day);
+    const newStatus = normalizeStatus(selectElement.value);
+    const oldStatus = normalizeStatus(
+      selectElement.dataset.original || ''
+    );
+
+    if (newStatus === oldStatus) return;
+
+    if (
+      !Number.isInteger(rowNumber) ||
+      !Number.isInteger(day) ||
+      targetMonth === 'all'
+    ) {
+      showMessage('Data jadwal tidak valid.', 'error');
+      selectElement.value = oldStatus;
+      return;
+    }
+
+    selectElement.disabled = true;
+    selectElement.classList.add('saving');
+
+    pendingUpdates++;
+    updateConnectionStatus();
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        pendingUpdates = Math.max(0, pendingUpdates - 1);
+
+        selectElement.disabled = false;
+        selectElement.classList.remove('saving');
+
+        if (!result || !result.success) {
+          selectElement.value = oldStatus;
+
+          showMessage(
+            result && result.message
+              ? result.message
+              : 'Gagal menyimpan perubahan jadwal.',
+            'error'
+          );
+
+          updateConnectionStatus();
+          return;
+        }
+
+        selectElement.dataset.original = newStatus;
+        selectElement.classList.remove(
+          'status-on',
+          'status-off',
+          'status-izin',
+          'status-sb',
+          'status-ns',
+          'status-night',
+          'status-empty'
+        );
+        selectElement.classList.add(getStatusClass(newStatus));
+
+        updateLocalSchedule(targetMonth, rowNumber, day, newStatus);
+        renderDashboardSchedule(currentData);
+        renderStatistics(currentData);
+        renderRecap(currentData);
+
+        showMessage('Jadwal berhasil diperbarui.', 'success');
+        updateConnectionStatus();
+      })
+      .withFailureHandler(function (error) {
+        pendingUpdates = Math.max(0, pendingUpdates - 1);
+
+        selectElement.disabled = false;
+        selectElement.classList.remove('saving');
+        selectElement.value = oldStatus;
+
+        showMessage(
+          error && error.message
+            ? error.message
+            : 'Terjadi kesalahan saat menyimpan jadwal.',
+          'error'
+        );
+
+        updateConnectionStatus();
+      })
+      .updateShift(
+        rowNumber,
+        day,
+        newStatus,
+        targetMonth
+      );
+  }
+
+  function updateLocalSchedule(targetMonth, rowNumber, day, status) {
+    if (currentMonth === 'all' && Array.isArray(allMonthsData)) {
+      const mData = allMonthsData.find(function (m) {
+        return m.month === targetMonth;
+      });
+      if (!mData) return;
+
+      const member = mData.team.find(function (item) {
+        return Number(item.rowNumber) === Number(rowNumber);
+      });
+      if (!member) return;
+
+      if (!Array.isArray(member.shifts)) member.shifts = [];
+      member.shifts[Number(day) - 1] = status;
+
+      const summary = calculateMemberSummary(member.shifts);
+      Object.assign(member, summary);
+
+      const mStats = {
+        totalMembers: mData.team.length,
+        totalON: 0, totalOFF: 0, totalI: 0, totalSB: 0, totalNS: 0, totalOther: 0
+      };
+      mData.team.forEach(function (mem) {
+        mStats.totalON += Number(mem.totalON) || 0;
+        mStats.totalOFF += Number(mem.totalOFF) || 0;
+        mStats.totalI += Number(mem.totalI) || 0;
+        mStats.totalSB += Number(mem.totalSB) || 0;
+        mStats.totalNS += Number(mem.totalNS) || 0;
+        mStats.totalOther += Number(mem.totalOther) || 0;
+      });
+      mData.stats = mStats;
+
+      const card = document.querySelector('[data-month-card="' + targetMonth + '"]');
+      if (card) {
+        const statsEl = card.querySelector('.month-stack-stats');
+        if (statsEl) {
+          const otherTotal = mStats.totalI + mStats.totalSB + mStats.totalNS + mStats.totalOther;
+          statsEl.innerHTML =
+            '<span class="month-stat-pill month-stat-on">ON: ' + mStats.totalON + '</span>' +
+            '<span class="month-stat-pill month-stat-off">OFF: ' + mStats.totalOFF + '</span>' +
+            '<span class="month-stat-pill month-stat-other">Lainnya: ' + otherTotal + '</span>';
+        }
+      }
+
+      const prevSheet = currentData && currentData.sheetName;
+      const prevUpdated = currentData && currentData.updatedAt;
+      currentData = aggregateAllMonths(allMonthsData);
+      if (prevSheet) currentData.sheetName = prevSheet;
+      if (prevUpdated) currentData.updatedAt = prevUpdated;
+      if (agendaMonthData && agendaMonthData.month === targetMonth && agendaMonthData !== mData) {
+        const agMember = (agendaMonthData.team || []).find(function (item) {
+          return Number(item.rowNumber) === Number(rowNumber);
+        });
+        if (agMember) {
+          if (!Array.isArray(agMember.shifts)) agMember.shifts = [];
+          agMember.shifts[Number(day) - 1] = status;
+          Object.assign(agMember, calculateMemberSummary(agMember.shifts));
+        }
+      }
+      return;
+    }
+
+    if (!currentData) return;
+
+    const member = currentData.team.find(function (item) {
+      return Number(item.rowNumber) === Number(rowNumber);
+    });
+
+    if (!member) return;
+
+    const index = Number(day) - 1;
+
+    if (!Array.isArray(member.shifts)) {
+      member.shifts = [];
+    }
+
+    member.shifts[index] = status;
+
+    const summary = calculateMemberSummary(member.shifts);
+
+    Object.assign(member, summary);
+
+    const recapMember = currentData.memberSummary.find(function (item) {
+      return Number(item.rowNumber) === Number(rowNumber);
+    });
+
+    if (recapMember) {
+      Object.assign(recapMember, summary);
+    }
+
+    calculateTeamStatistics();
+  }
+
+  /* =====================================
+     CALCULATE SUMMARY
+  ===================================== */
+
+  function calculateMemberSummary(shifts) {
+    const summary = {
+      totalON: 0,
+      totalOFF: 0,
+      totalI: 0,
+      totalSB: 0,
+      totalNS: 0,
+      totalOther: 0
+    };
+
+    shifts.forEach(function (value) {
+      const status = normalizeStatus(value);
+
+      if (status === 'ON') {
+        summary.totalON++;
+      } else if (status === 'OFF') {
+        summary.totalOFF++;
+      } else if (status === 'I') {
+        summary.totalI++;
+      } else if (status === 'SB') {
+        summary.totalSB++;
+      } else if (status === 'NS') {
+        summary.totalNS++;
+      } else if (status !== '') {
+        summary.totalOther++;
+      }
+    });
+
+    return summary;
+  }
+
+  function calculateTeamStatistics() {
+    if (!currentData) return;
+
+    const members = currentData.team || [];
+
+    const stats = {
+      totalMembers: members.length,
+      totalON: 0,
+      totalOFF: 0,
+      totalI: 0,
+      totalSB: 0,
+      totalNS: 0,
+      totalOther: 0
+    };
+
+    members.forEach(function (member) {
+      stats.totalON += Number(member.totalON) || 0;
+      stats.totalOFF += Number(member.totalOFF) || 0;
+      stats.totalI += Number(member.totalI) || 0;
+      stats.totalSB += Number(member.totalSB) || 0;
+      stats.totalNS += Number(member.totalNS) || 0;
+      stats.totalOther += Number(member.totalOther) || 0;
+    });
+
+    currentData.stats = stats;
+  }
+
+  /* =====================================
+     RENDER RECAP
+  ===================================== */
+
+  function renderRecap(data) {
+    const body = $('recapBody');
+
+    if (!body) return;
+
+    const members = Array.isArray(data.memberSummary)
+      ? data.memberSummary
+      : [];
+
+    if (members.length === 0) {
+      body.innerHTML = `
+        <tr>
+          <td colspan="8" class="empty-state">
+            Belum ada data rekap anggota.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = '';
+
+    members.forEach(function (member, index) {
+      html += `
+        <tr>
+          <td>${index + 1}</td>
+          <td class="recap-name">${escapeHtml(member.name)}</td>
+          <td><span class="recap-badge recap-on">${Number(member.totalON) || 0}</span></td>
+          <td><span class="recap-badge recap-off">${Number(member.totalOFF) || 0}</span></td>
+          <td>${Number(member.totalI) || 0}</td>
+          <td>${Number(member.totalSB) || 0}</td>
+          <td>${Number(member.totalNS) || 0}</td>
+          <td>${Number(member.totalOther) || 0}</td>
+        </tr>
+      `;
+    });
+
+    body.innerHTML = html;
+
+    updateRecapTotals(data);
+  }
+
+  function updateRecapTotals(data) {
+    const stats = data.stats || {};
+
+    setText('recapTotalOn', stats.totalON || 0);
+    setText('recapTotalOff', stats.totalOFF || 0);
+    setText('recapTotalMembers', stats.totalMembers || 0);
+  }
+
+  /* =====================================
+     RENDER STATISTICS
+  ===================================== */
+
+  function renderStatistics(data) {
+    if (!data) return;
+
+    const stats = data.stats || {};
+
+    setText('totalTeam', stats.totalMembers || 0);
+    setText('totalOn', stats.totalON || 0);
+    setText('totalOff', stats.totalOFF || 0);
+
+    const totalOther =
+      (Number(stats.totalI) || 0) +
+      (Number(stats.totalSB) || 0) +
+      (Number(stats.totalNS) || 0) +
+      (Number(stats.totalOther) || 0);
+
+    setText('totalOther', totalOther);
+
+    updateRecapTotals(data);
+  }
+
+  /* =====================================
+     STATUS CLASS
+  ===================================== */
+
+  function normalizeStatus(value) {
+    return String(value == null ? '' : value)
+      .trim()
+      .toUpperCase();
+  }
+
+  function getStatusClass(status) {
+    switch (normalizeStatus(status)) {
+      case 'ON':
+        return 'status-on';
+
+      case 'OFF':
+        return 'status-off';
+
+      case 'I':
+        return 'status-izin';
+
+      case 'SB':
+        return 'status-sb';
+
+      case 'NS':
+        return 'status-ns';
+
+      case '1':
+        return 'status-night';
+
+      default:
+        return 'status-empty';
+    }
+  }
+
+  /* =====================================
+     DOWNLOAD PDF / EXCEL
+  ===================================== */
+
+  function downloadReport(type) {
+    if (currentMonth === 'all') {
+      showMessage('Pilih satu bulan spesifik di dropdown Periode Jadwal untuk mengunduh laporan PDF / Excel.', 'info');
+      return;
+    }
+
+    const isPdf = type === 'pdf';
+
+    const button = isPdf
+      ? $('downloadPdfButton')
+      : $('downloadExcelButton');
+
+    if (!button) return;
+
+    if (button.disabled) return;
+
+    const originalContent = button.innerHTML;
+
+    button.disabled = true;
+    button.classList.add('loading');
+
+    button.innerHTML = `
+      <span class="download-icon">${isPdf ? 'PDF' : 'XLS'}</span>
+      <span class="download-text">
+        <strong>Menyiapkan laporan...</strong>
+        <small>Mohon tunggu</small>
+      </span>
+    `;
+
+    const handler = google.script.run
+      .withSuccessHandler(function (result) {
+        button.disabled = false;
+        button.classList.remove('loading');
+        button.innerHTML = originalContent;
+
+        if (!result || !result.success) {
+          showMessage(
+            result && result.message
+              ? result.message
+              : 'Laporan gagal dibuat.',
+            'error'
+          );
+          return;
+        }
+
+        try {
+          downloadBase64File(result);
+
+          showMessage(
+            'Laporan berhasil dibuat dan diunduh.',
+            'success'
+          );
+        } catch (error) {
+          showMessage(
+            'Gagal memproses file: ' + error.message,
+            'error'
+          );
+        }
+      })
+      .withFailureHandler(function (error) {
+        button.disabled = false;
+        button.classList.remove('loading');
+        button.innerHTML = originalContent;
+
+        showMessage(
+          error && error.message
+            ? error.message
+            : 'Terjadi kesalahan saat membuat laporan.',
+          'error'
+        );
+      });
+
+    if (isPdf) {
+      handler.exportPDF(currentMonth);
+    } else {
+      handler.exportExcel(currentMonth);
+    }
+  }
+
+  function downloadBase64File(result) {
+    if (!result.base64) {
+      throw new Error('Data file kosong.');
+    }
+
+    const binaryString = atob(result.base64);
+    const bytes = new Uint8Array(binaryString.length);
+
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+
+    const blob = new Blob(
+      [bytes],
+      {
+        type: result.mimeType || 'application/octet-stream'
+      }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = result.filename || 'Laporan_Tim_IT';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  /* =====================================
+     FOOTER & PERIOD
+  ===================================== */
+
+  function updateFooter(data) {
+    if (!data) return;
+
+    setText(
+      'sheetInfo',
+      'Spreadsheet: ' + (data.sheetName || '-')
+    );
+
+    setText(
+      'lastUpdated',
+      'Terakhir diperbarui: ' + (data.updatedAt || '-')
+    );
+
+    updateConnectionStatus();
+  }
+
+  function updateConnectionStatus() {
+    const statusElements = document.querySelectorAll(
+      '.connection-status'
+    );
+
+    statusElements.forEach(function (element) {
+      if (pendingUpdates > 0) {
+        element.innerHTML = `
+          <span class="status-indicator"></span>
+          <span>Menyimpan...</span>
+        `;
+      } else {
+        element.innerHTML = `
+          <span class="status-indicator"></span>
+          <span>Terhubung</span>
+        `;
+      }
+    });
+  }
+
+  function updateReportPeriod() {
+    const names = {
+      'all': 'Semua Bulan (Des 2026 – Mei 2027)',
+      '2026-12': 'Desember 2026',
+      '2027-01': 'Januari 2027',
+      '2027-02': 'Februari 2027',
+      '2027-03': 'Maret 2027',
+      '2027-04': 'April 2027',
+      '2027-05': 'Mei 2027'
+    };
+
+    const monthName = names[currentMonth] || currentMonth;
+
+    setText(
+      'reportPeriod',
+      'Periode: ' + monthName
+    );
+  }
+
+  /* =====================================
+     NOTIFICATION
+  ===================================== */
+
+  function showMessage(message, type) {
+    const element = $('message');
+
+    if (!element) return;
+
+    clearTimeout(notificationTimer);
+
+    if (!message) {
+      element.textContent = '';
+      element.className = 'message';
+      return;
+    }
+
+    element.textContent = message;
+    element.className = 'message ' + (type || '');
+
+    notificationTimer = setTimeout(function () {
+      element.textContent = '';
+      element.className = 'message';
+    }, 4000);
+  }
+
+  function showError(message) {
+    const container = $('scheduleContainer');
+
+    if (container) {
+      container.innerHTML = `
+        <div class="empty-state error-state">
+          <strong>Gagal memuat jadwal</strong>
+          <p>${escapeHtml(message)}</p>
+          <button type="button"
+            onclick="window.ITSchedule.refresh()">
+            Coba Lagi
+          </button>
+        </div>
+      `;
+    }
+
+    showMessage(message, 'error');
+  }
+
+  /* =====================================
+     UTILITIES
+  ===================================== */
+
+  function setText(id, value) {
+    const element = $(id);
+
+    if (element) {
+      element.textContent = String(value);
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* =====================================
+     KELOLA ANGGOTA (MODAL)
+  ===================================== */
+
+  function bindMemberModal() {
+    const openBtn = $('manageMembersButton');
+    const closeBtn = $('closeMemberModal');
+    const modal = $('memberModal');
+    const form = $('addMemberForm');
+
+    if (openBtn) {
+      openBtn.addEventListener('click', openMemberModal);
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeMemberModal);
+    }
+
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeMemberModal();
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        handleAddMember();
+      });
+    }
+  }
+
+  function openMemberModal() {
+    if (currentMonth === 'all') {
+      showMessage('Pilih satu bulan spesifik di dropdown Periode Jadwal untuk mengelola anggota.', 'info');
+      return;
+    }
+
+    const modal = $('memberModal');
+    if (!modal) return;
+
+    const monthName = (currentData && currentData.monthName) ? currentData.monthName : currentMonth;
+    setText('memberModalPeriod', 'Periode: ' + monthName);
+    setMemberModalMessage('', '');
+    renderMemberManageList();
+    modal.classList.add('show');
+
+    const input = $('newMemberName');
+    if (input) input.focus();
+  }
+
+  function closeMemberModal() {
+    const modal = $('memberModal');
+    if (modal) modal.classList.remove('show');
+    setMemberModalMessage('', '');
+  }
+
+  function setMemberModalMessage(msg, type) {
+    const el = $('memberModalMessage');
+    if (!el) return;
+    if (!msg) {
+      el.textContent = '';
+      el.className = 'modal-message';
+      return;
+    }
+    el.textContent = msg;
+    el.className = 'modal-message ' + (type || 'info');
+  }
+
+  function renderMemberManageList() {
+    const list = $('memberManageList');
+    if (!list) return;
+
+    const members = (currentData && Array.isArray(currentData.team)) ? currentData.team : [];
+
+    if (members.length === 0) {
+      list.innerHTML = '<div class="empty-state">Belum ada anggota pada periode ini.</div>';
+      return;
+    }
+
+    let html = '';
+
+    members.forEach(function (member, idx) {
+      const rowNum = Number(member.rowNumber);
+      const safeName = escapeHtml(member.name);
+
+      html += `
+        <div class="member-manage-row" data-row="${rowNum}">
+          <span class="member-number">${idx + 1}</span>
+          <input type="text" class="member-name-input" value="${safeName}" maxlength="60" aria-label="Nama ${safeName}">
+          <button type="button" class="btn-small btn-save" onclick="window.ITSchedule.renameMember(${rowNum}, this)">Simpan</button>
+          <button type="button" class="btn-small btn-danger" onclick="window.ITSchedule.removeMember(${rowNum}, this)" ${members.length <= 1 ? 'disabled' : ''}>Hapus</button>
+        </div>
+      `;
+    });
+
+    list.innerHTML = html;
+  }
+
+  function applyUpdatedScheduleFromServer(schedule) {
+    if (!schedule || !schedule.success) return;
+    currentData = schedule;
+    if (schedule.month === agendaMonthKey) {
+      agendaMonthData = schedule;
+    }
+    renderDashboardSchedule(schedule);
+    populateMemberFilter(schedule.team);
+    renderSchedule(schedule);
+    renderRecap(schedule);
+    renderStatistics(schedule);
+    updateFooter(schedule);
+    renderMemberManageList();
+  }
+
+  function handleAddMember() {
+    const input = $('newMemberName');
+    const btn = $('addMemberSubmit');
+    if (!input || !btn) return;
+
+    const name = String(input.value || '').trim();
+    if (!name) {
+      setMemberModalMessage('Masukkan nama anggota terlebih dahulu.', 'error');
+      input.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+    setMemberModalMessage('Menambahkan anggota...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = '+ Tambah';
+
+        if (!res || !res.success) {
+          setMemberModalMessage((res && res.message) || 'Gagal menambah anggota.', 'error');
+          return;
+        }
+
+        input.value = '';
+        applyUpdatedScheduleFromServer(res.schedule);
+        setMemberModalMessage(res.message, 'success');
+        showMessage(res.message, 'success');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = '+ Tambah';
+        setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat menambah anggota.', 'error');
+      })
+      .addMember(name, currentMonth);
+  }
+
+  function handleRenameMember(rowNumber, btn) {
+    const rowEl = btn ? btn.closest('.member-manage-row') : null;
+    const input = rowEl ? rowEl.querySelector('.member-name-input') : null;
+    if (!input) return;
+
+    const newName = String(input.value || '').trim();
+    if (!newName) {
+      setMemberModalMessage('Nama anggota tidak boleh kosong.', 'error');
+      input.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '...';
+    setMemberModalMessage('Menyimpan perubahan nama...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan';
+
+        if (!res || !res.success) {
+          setMemberModalMessage((res && res.message) || 'Gagal mengubah nama.', 'error');
+          return;
+        }
+
+        applyUpdatedScheduleFromServer(res.schedule);
+        setMemberModalMessage(res.message, 'success');
+        showMessage(res.message, 'success');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan';
+        setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat mengubah nama.', 'error');
+      })
+      .renameMember(Number(rowNumber), newName, currentMonth);
+  }
+
+  function handleRemoveMember(rowNumber, btn) {
+    const rowEl = btn ? btn.closest('.member-manage-row') : null;
+    const input = rowEl ? rowEl.querySelector('.member-name-input') : null;
+    const targetName = input ? input.value : 'anggota ini';
+
+    const ok = window.confirm(
+      'Hapus "' + targetName + '" dari jadwal bulan ini?\nData jadwal baris tersebut pada sheet bulan aktif akan ikut terhapus.'
+    );
+    if (!ok) return;
+
+    btn.disabled = true;
+    btn.textContent = '...';
+    setMemberModalMessage('Menghapus anggota...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Hapus';
+
+        if (!res || !res.success) {
+          setMemberModalMessage((res && res.message) || 'Gagal menghapus anggota.', 'error');
+          return;
+        }
+
+        applyUpdatedScheduleFromServer(res.schedule);
+        setMemberModalMessage(res.message, 'success');
+        showMessage(res.message, 'success');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Hapus';
+        setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat menghapus anggota.', 'error');
+      })
+      .removeMember(Number(rowNumber), currentMonth);
+  }
+
+  /* =====================================
+     PUBLIC FUNCTIONS
+  ===================================== */
+
+  window.ITSchedule = {
+    updateShift: updateShift,
+    renameMember: handleRenameMember,
+    removeMember: handleRemoveMember,
+
+    refresh: function () {
+      loadSchedule(currentMonth);
+    },
+
+    getCurrentMonth: function () {
+      return currentMonth;
+    }
+  };
+
+})();
+</script>
