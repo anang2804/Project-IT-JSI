@@ -17,82 +17,20 @@
 <body>
   <div class="app-container">
 
-    <!-- STICKY TOP NAVBAR -->
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="topbar-left">
-          <button type="button" id="sidebarToggle"
-            class="sidebar-toggle" aria-label="Buka menu">
-            <span></span><span></span><span></span>
-          </button>
-
-          <a href="#dashboard" class="brand-lockup" data-goto-module="dashboard">
-            <div class="brand-icon" id="sidebarBrandFallback"><span>IT</span></div>
-            <div class="brand-logo-wrap" id="sidebarBrandLogoWrap" style="display: none;">
-              <img class="brand-logo" id="sidebarBrandLogo" alt="Logo JSI Resort Megamendung">
-            </div>
-            <div class="brand-text">
-              <strong>IT Department</strong>
-              <small>JSI Resort Megamendung</small>
-            </div>
-          </a>
+    <!-- FIXED LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Menu utama">
+      <a href="#dashboard" class="sidebar-brand" data-goto-module="dashboard">
+        <div class="brand-icon" id="sidebarBrandFallback"><span>IT</span></div>
+        <div class="brand-logo-wrap" id="sidebarBrandLogoWrap" style="display: none;">
+          <img class="brand-logo" id="sidebarBrandLogo" alt="Logo JSI Resort Megamendung">
         </div>
-
-        <nav class="topnav" aria-label="Menu utama">
-          <a href="#dashboard" class="menu-item active" data-module="dashboard">
-            <span class="menu-icon">▦</span>
-            <span>Dashboard</span>
-          </a>
-
-          <a href="#schedule-recap" class="menu-item" data-module="schedule-recap">
-            <span class="menu-icon">▤</span>
-            <span>Jadwal &amp; Rekap</span>
-          </a>
-
-          <a href="#inventory" class="menu-item" data-module="inventory">
-            <span class="menu-icon">◫</span>
-            <span>Inventaris IT</span>
-          </a>
-
-          <a href="#daily-activity" class="menu-item" data-module="daily-activity">
-            <span class="menu-icon">✎</span>
-            <span>Daily Activity</span>
-          </a>
-        </nav>
-
-        <div class="topbar-right">
-          <div class="connection-status">
-            <span class="status-indicator"></span>
-            <span>Terhubung</span>
-          </div>
-
-          <button type="button" id="themeToggle" class="theme-toggle"
-            aria-label="Ganti mode gelap atau terang" title="Ganti tema">
-            <span class="theme-icon" id="themeIcon">🌙</span>
-            <span class="theme-label" id="themeLabel">Gelap</span>
-          </button>
-
-          <div class="user-profile">
-            <div class="user-avatar">IT</div>
-            <div class="user-info">
-              <strong>IT Support</strong>
-              <small>Administrator</small>
-            </div>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <!-- MOBILE DRAWER SIDEBAR -->
-    <aside class="sidebar" id="sidebar" aria-label="Menu mobile">
-      <div class="sidebar-brand">
         <div class="brand-text">
           <strong>IT DEPARTMENT</strong>
-          <small>JSI Resort · Management</small>
+          <small>JSI Resort Megamendung</small>
         </div>
-      </div>
+      </a>
 
-      <div class="sidebar-menu">
+      <nav class="sidebar-menu" aria-label="Navigasi utama">
         <span class="menu-heading">MENU UTAMA</span>
 
         <a href="#dashboard" class="menu-item active" data-module="dashboard">
@@ -114,7 +52,7 @@
           <span class="menu-icon">✎</span>
           <span>Daily Activity</span>
         </a>
-      </div>
+      </nav>
 
       <div class="sidebar-bottom">
         <div class="sidebar-status">
@@ -130,6 +68,46 @@
 
     <!-- MAIN AREA -->
     <div class="main-wrapper">
+
+      <!-- SLIM TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <button type="button" id="sidebarToggle"
+              class="sidebar-toggle" aria-label="Buka menu">
+              <span></span><span></span><span></span>
+            </button>
+
+            <div class="topbar-breadcrumb">
+              <span>IT Department</span>
+              <span class="breadcrumb-divider">/</span>
+              <strong id="breadcrumbCurrent">Dashboard</strong>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <div class="connection-status">
+              <span class="status-indicator"></span>
+              <span>Terhubung</span>
+            </div>
+
+            <button type="button" id="themeToggle" class="theme-toggle"
+              aria-label="Ganti mode gelap atau terang" title="Ganti tema">
+              <span class="theme-icon" id="themeIcon">🌙</span>
+              <span class="theme-label" id="themeLabel">Gelap</span>
+            </button>
+
+            <div class="user-profile">
+              <div class="user-avatar">IT</div>
+              <div class="user-info">
+                <strong>IT Support</strong>
+                <small>Administrator</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
       <main class="dashboard-content dashboard-home-active" id="dashboard">
 
         <!-- PAGE HEADER -->
@@ -138,7 +116,7 @@
             <div class="breadcrumb">
               <span>IT Department</span>
               <span class="breadcrumb-divider">/</span>
-              <strong id="breadcrumbCurrent">Dashboard</strong>
+              <strong>Dashboard</strong>
             </div>
             <h1>Dashboard Departemen IT</h1>
             <p>Pantau jadwal tim, aktivitas terbaru, dan kondisi inventaris pada satu halaman.</p>
