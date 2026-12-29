@@ -2267,9 +2267,11 @@ html[data-theme="dark"] .ref-card {
   .ref-inline-stats {
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
     gap: 12px;
   }
   .ref-stat-item {
+    height: 100%;
     background: var(--surface-subtle);
     border-color: var(--border);
     padding: 12px 14px;
@@ -2292,8 +2294,8 @@ html[data-theme="dark"] .ref-card {
   .user-profile { padding-left: 0; border-left: none; }
   .user-profile-btn { padding: 2px; border-radius: 50%; }
   .topbar-inner { padding: 0 16px; }
-  .dashboard-content { padding: 18px 16px 30px; }
-  .ref-hero-band { padding: 20px; }
+  .dashboard-content { padding: 16px 14px 28px; }
+  .ref-hero-band { padding: 18px 20px; }
 }
 
 @media (max-width: 700px) {
@@ -2302,41 +2304,127 @@ html[data-theme="dark"] .ref-card {
   .dashboard-content { padding: 14px 12px 28px; }
   .ref-dashboard,
   .ref-canvas { gap: 14px; }
-  .ref-hero-band { padding: 16px; border-radius: 14px; }
-  .ref-welcome h1 { font-size: 20px; }
+  .ref-hero-band {
+    padding: 16px;
+    border-radius: 14px;
+    gap: 14px;
+  }
+  .ref-welcome h1 { font-size: 20px; line-height: 1.25; }
   .ref-welcome p { font-size: 12.5px; }
+
+  /* 3 KPI boxes: strictly equal width & height on mobile */
   .ref-inline-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
     gap: 8px;
   }
   .ref-stat-item {
+    display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: space-between;
+    height: 100%;
+    min-height: 104px;
     text-align: center;
     gap: 6px;
-    padding: 10px 6px;
+    padding: 12px 6px;
+    border-radius: 12px;
   }
-  .ref-stat-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .ref-stat-item:hover { transform: none; }
+  .ref-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
   .ref-stat-icon svg { width: 17px; height: 17px; }
-  .ref-stat-copy { align-items: center; }
+  .ref-stat-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    width: 100%;
+    gap: 4px;
+  }
   .ref-stat-copy small {
     font-size: 10.5px;
+    font-weight: 600;
     white-space: normal;
-    line-height: 1.2;
+    line-height: 1.25;
+    min-height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .ref-stat-copy strong { font-size: 20px; }
-  .section-card, .da-panel, .ref-card { padding: 16px 14px; border-radius: 14px; }
-  .section-heading, .da-section-heading { flex-direction: column; align-items: flex-start; }
-  .ref-card-head { margin-bottom: 14px; gap: 8px; }
+  .ref-stat-copy strong {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  /* Uniform padding, radius, and header rhythm across ALL cards */
+  .section-card,
+  .da-panel,
+  .ref-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .section-heading,
+  .da-section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ref-card-head {
+    align-items: center;
+    min-height: 36px;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
   .ref-card-head h2 { font-size: 15px; }
-  .ref-select { min-height: 36px; font-size: 12px; }
-  .ref-inv-overview { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ref-select {
+    min-height: 34px;
+    font-size: 12px;
+    padding: 0 26px 0 10px;
+  }
+
+  /* Inventory mobile layout */
+  .ref-inv-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
   .ref-inv-donut-box { width: 132px; height: 132px; }
-  .ref-inv-cond-pills { justify-content: center; }
+  .ref-inv-cond-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .ref-inv-cond-pill {
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+
+  /* Chart & Calendar mobile layout */
   .ref-chart-wrap { height: 180px; }
-  .ref-agenda-cell { min-height: 44px; font-size: 12px; padding: 4px 2px; }
-  .ref-day-detail { padding: 10px 12px; }
-  .ref-chip { font-size: 11px; padding: 4px 8px; }
+  .ref-agenda-cell {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 4px 2px;
+  }
+  .ref-day-detail { padding: 12px; }
+  .ref-day-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ref-chip {
+    justify-content: center;
+    text-align: center;
+    font-size: 11.5px;
+    padding: 6px 8px;
+    min-height: 32px;
+  }
+
+  /* Recap, Reports, Modals, Footer */
   .recap-total, .report-actions { grid-template-columns: 1fr; }
   .manage-members-btn { width: 100%; justify-content: center; }
   .member-manage-row { flex-wrap: wrap; }
