@@ -114,9 +114,13 @@
 
     const icon = $('themeIcon');
     const label = $('themeLabel');
+    const profileIcon = $('profileThemeIcon');
+    const profileLabel = $('profileThemeLabel');
 
     if (icon) icon.textContent = isDark ? '☀️' : '🌙';
     if (label) label.textContent = isDark ? 'Terang' : 'Gelap';
+    if (profileIcon) profileIcon.textContent = isDark ? '☀️' : '🌙';
+    if (profileLabel) profileLabel.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
 
     try {
       localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
@@ -134,12 +138,52 @@
 
   function bindThemeToggle() {
     const toggleBtn = $('themeToggle');
-    if (!toggleBtn) return;
+    const profileToggleBtn = $('profileThemeToggle');
+    const profileBtn = $('userProfileBtn');
+    const profileMenu = $('profileMenu');
 
-    toggleBtn.addEventListener('click', function () {
+    function handleToggleTheme() {
       const current = document.documentElement.getAttribute('data-theme');
       applyTheme(current === 'dark' ? 'light' : 'dark');
-    });
+    }
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', handleToggleTheme);
+    }
+
+    if (profileToggleBtn) {
+      profileToggleBtn.addEventListener('click', function () {
+        handleToggleTheme();
+        if (profileMenu) profileMenu.classList.remove('show');
+        if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    if (profileBtn && profileMenu) {
+      profileBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        const isOpen = profileMenu.classList.toggle('show');
+        profileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+
+      profileMenu.addEventListener('click', function (event) {
+        event.stopPropagation();
+      });
+
+      document.addEventListener('click', function () {
+        if (profileMenu.classList.contains('show')) {
+          profileMenu.classList.remove('show');
+          profileBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && profileMenu.classList.contains('show')) {
+          profileMenu.classList.remove('show');
+          profileBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
   }
 
   function loadSidebarLogo() {

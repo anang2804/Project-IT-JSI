@@ -321,12 +321,106 @@ a {
   line-height: 1;
 }
 
+.profile-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .user-profile {
   display: flex;
   align-items: center;
   gap: 9px;
   padding-left: 12px;
   border-left: 1px solid var(--border);
+}
+
+.user-profile-btn {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-right: 6px;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  background: transparent;
+  color: var(--text);
+  border-radius: 9px;
+  text-align: left;
+  transition: background 0.16s ease;
+}
+
+.user-profile-btn:hover {
+  background: var(--surface-hover);
+}
+
+.profile-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 950;
+  min-width: 210px;
+  padding: 8px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+}
+
+.profile-dropdown.show {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-dropdown-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 4px;
+}
+
+.profile-dropdown-header strong {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.profile-dropdown-header small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.profile-dropdown-status {
+  display: inline-flex !important;
+  align-self: flex-start;
+  margin: 4px 10px 6px;
+}
+
+.profile-dropdown-divider {
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--border);
+}
+
+.profile-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.profile-dropdown-item:hover {
+  background: var(--blue-light);
+  color: var(--primary);
 }
 
 .user-avatar {
@@ -2151,8 +2245,10 @@ html[data-theme="dark"] .ref-card {
   .main-wrapper { margin-left: 0; }
   .sidebar-toggle { display: flex; }
   .connection-status { display: none; }
+  .theme-toggle { display: none; }
   .user-info { display: none; }
   .user-profile { padding-left: 0; border-left: none; }
+  .user-profile-btn { padding: 2px; border-radius: 50%; }
   .topbar-inner { padding: 0 16px; }
   .dashboard-content { padding: 20px 16px 32px; }
   .ref-hero-band { padding: 20px 20px; }
