@@ -707,15 +707,7 @@
       panel.classList.toggle('active', panel.dataset.modulePanel === currentModule);
     });
 
-    const breadcrumbMap = {
-      'dashboard': 'Dashboard',
-      'schedule-recap': 'Jadwal & Rekap',
-      'daily-activity': 'Daily Activity',
-      'inventory': 'Inventaris IT',
-      'admin-users': 'Manajemen Akun'
-    };
-
-    setText('breadcrumbCurrent', breadcrumbMap[currentModule] || 'Dashboard');
+    setText('breadcrumbCurrent', 'Departement IT');
 
     if (currentModule === 'admin-users' && window.ITAdminUsers) {
       window.ITAdminUsers.refresh();

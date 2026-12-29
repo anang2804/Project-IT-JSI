@@ -11,7 +11,7 @@ const DA_CONFIG = {
   TOTAL_COLS: 14,
 
   // Folder Google Drive untuk menyimpan foto/file dokumentasi Daily Activity.
-  DOCS_FOLDER_ID: '1oqBbcmwc6iwn2YthcvS3rVtYraYzqvvq',
+  DOCS_FOLDER_ID: '1vlaGgM3xJ5iAg-urQO7ADJr9H-DUJ08s',
   MAX_UPLOAD_BYTES: 8 * 1024 * 1024, // 8 MB
 
   SHIFTS: ['Morning', 'Middle', 'Night'],
