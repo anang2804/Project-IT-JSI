@@ -669,7 +669,7 @@ function tgHandleCallback(query) {
     const status = data.slice('dast:'.length);
     tgClearSession(sk);
 
-    const res = addDailyActivity({
+    const res = addDailyActivityInternal_({
       pic: session.pic,
       shift: 'Morning',
       type: 'Troubleshooting',
@@ -682,7 +682,7 @@ function tgHandleCallback(query) {
       source: 'Telegram',
       telegramFileId: session.tgFileId || '',
       telegramFileName: session.tgFileName || ''
-    });
+    }, { username: 'telegram_bot', role: 'telegram' });
 
     if (!res.success) {
       return tgEditOrSend(chatId, messageId, '❌ Gagal menyimpan: ' + tgEsc(res.message), {
@@ -878,7 +878,7 @@ function tgHandleCallback(query) {
       for (let i = 0; i < p.days.length; i++) {
         const day = Number(p.days[i]);
         const prev = normalizeStatus(member.shifts[day - 1] || '') || '-';
-        const res = updateShift(member.rowNumber, day, newStatus, monthKey);
+        const res = updateShiftInternal_(member.rowNumber, day, newStatus, monthKey, { username: 'telegram_bot', role: 'telegram' });
         if (!res.success) throw new Error('Gagal di tanggal ' + day + ': ' + res.message);
         details.push('• Tgl ' + day + ': ' + tgEsc(prev) + ' → <b>' + tgEsc(newStatus || '-') + '</b>');
       }

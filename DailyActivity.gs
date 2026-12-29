@@ -408,7 +408,16 @@ function getDailyActivities(filters) {
   }
 }
 
-function addDailyActivity(payload) {
+function addDailyActivity(payload, sessionToken) {
+  try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    return addDailyActivityInternal_(payload, actor);
+  } catch (error) {
+    return authErrorResponse_(error);
+  }
+}
+
+function addDailyActivityInternal_(payload, actor) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -458,6 +467,10 @@ function addDailyActivity(payload) {
 
     SpreadsheetApp.flush();
 
+    if (actor) {
+      authLog_(actor, 'ADD_ACTIVITY', id, pic + ' · ' + activity.slice(0, 120));
+    }
+
     return {
       success: true,
       message: 'Daily activity berhasil ditambahkan (' + id + ').',
@@ -474,9 +487,10 @@ function addDailyActivity(payload) {
   }
 }
 
-function updateDailyActivity(payload) {
+function updateDailyActivity(payload, sessionToken) {
   const lock = LockService.getScriptLock();
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     lock.waitLock(10000);
 
     const p = payload || {};
@@ -523,24 +537,24 @@ function updateDailyActivity(payload) {
     sheet.getRange(rowNumber, 1, 1, DA_CONFIG.TOTAL_COLS).setValues([updatedRow]);
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'UPDATE_ACTIVITY', id, pic + ' · ' + activity.slice(0, 120));
+
     return {
       success: true,
       message: 'Daily activity ' + id + ' berhasil diperbarui.',
       item: daParseRow(updatedRow, rowNumber)
     };
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
 }
 
-function deleteDailyActivity(id) {
+function deleteDailyActivity(id, sessionToken) {
   const lock = LockService.getScriptLock();
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     lock.waitLock(10000);
 
     const cleanId = String(id || '').trim();
@@ -553,15 +567,14 @@ function deleteDailyActivity(id) {
     sheet.deleteRow(rowNumber);
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'DELETE_ACTIVITY', cleanId, 'Menghapus daily activity.');
+
     return {
       success: true,
       message: 'Daily activity ' + cleanId + ' berhasil dihapus.'
     };
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
@@ -577,8 +590,9 @@ function daFormatDateDisplay(dateStr) {
   return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(dateStr || '-');
 }
 
-function exportDailyActivityPDF(filters) {
+function exportDailyActivityPDF(filters, sessionToken) {
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     const res = getDailyActivities(filters);
     if (!res.success) throw new Error(res.message);
 
@@ -670,6 +684,8 @@ function exportDailyActivityPDF(filters) {
       .getAs(MimeType.PDF)
       .setName('Daily_Activity_IT_' + suffix + '.pdf');
 
+    authLog_(actor, 'EXPORT_PDF', 'DailyActivity / ' + suffix, 'Export laporan daily activity PDF.');
+
     return {
       success: true,
       filename: pdfBlob.getName(),
@@ -677,16 +693,14 @@ function exportDailyActivityPDF(filters) {
       base64: Utilities.base64Encode(pdfBlob.getBytes())
     };
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
   }
 }
 
-function exportDailyActivityExcel(filters) {
+function exportDailyActivityExcel(filters, sessionToken) {
   let tempSs = null;
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     const res = getDailyActivities(filters);
     if (!res.success) throw new Error(res.message);
 
@@ -749,6 +763,7 @@ function exportDailyActivityExcel(filters) {
     }
 
     const filename = 'Daily_Activity_IT_' + suffix + '.xlsx';
+    authLog_(actor, 'EXPORT_EXCEL', 'DailyActivity / ' + suffix, 'Export laporan daily activity Excel.');
     return {
       success: true,
       filename: filename,
@@ -756,10 +771,7 @@ function exportDailyActivityExcel(filters) {
       base64: Utilities.base64Encode(response.getBlob().getBytes())
     };
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
   } finally {
     if (tempSs) {
       try {

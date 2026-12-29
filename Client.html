@@ -16,6 +16,10 @@
   ];
 
   const THEME_STORAGE_KEY = 'it_schedule_theme';
+  const AUTH_TOKEN_KEY = 'it_auth_session_token';
+
+  let authSessionToken = '';
+  let authUser = null;
 
   let currentMonth = DEFAULT_MONTH;
   let currentData = null;
@@ -50,6 +54,7 @@
 
   function initializeApp() {
     initTheme();
+    initAuth();
     updateWelcomeDate();
     refreshLucideIcons();
     bindEvents();
@@ -60,6 +65,345 @@
     }
     setTimeout(loadSidebarLogo, 250);
   }
+
+  /* =====================================
+     AUTH & RBAC (UMUM / ADMIN / SUPER ADMIN)
+  ===================================== */
+
+  function getAuthRole() {
+    return authUser && authUser.role ? authUser.role : 'umum';
+  }
+
+  function canEditData() {
+    const r = getAuthRole();
+    return r === 'admin' || r === 'super_admin';
+  }
+
+  function isSuperAdminRole() {
+    return getAuthRole() === 'super_admin';
+  }
+
+  function getRoleLabel(role) {
+    if (role === 'super_admin') return 'Super Admin';
+    if (role === 'admin') return 'Admin';
+    return 'Mode Lihat Saja';
+  }
+
+  function getInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'IT';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+  }
+
+  function setStoredToken(token) {
+    authSessionToken = String(token || '').trim();
+    try {
+      if (authSessionToken) localStorage.setItem(AUTH_TOKEN_KEY, authSessionToken);
+      else localStorage.removeItem(AUTH_TOKEN_KEY);
+    } catch (e) {
+      // Abaikan jika localStorage dibatasi.
+    }
+  }
+
+  function getStoredToken() {
+    try {
+      return String(localStorage.getItem(AUTH_TOKEN_KEY) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function applyAuthUi() {
+    const role = getAuthRole();
+    document.documentElement.setAttribute('data-role', role);
+
+    const isAuth = Boolean(authUser);
+    const displayName = isAuth ? (authUser.fullName || authUser.username) : 'Tamu (Umum)';
+    const roleLabel = getRoleLabel(role);
+    const avatarText = isAuth ? getInitials(displayName) : 'UM';
+
+    setText('profileAvatar', avatarText);
+    setText('profileDisplayName', displayName);
+    setText('profileRoleLabel', roleLabel);
+    setText('profileMenuName', displayName);
+    setText('profileMenuRole', roleLabel + ' · JSI Resort');
+    setText('welcomeGreeting', isAuth ? ('Selamat datang, ' + displayName + '!') : 'Dashboard Departemen IT');
+
+    // Enable / disable schedule shift dropdowns live
+    document.querySelectorAll('.shift-select').forEach(function (sel) {
+      if (!sel.classList.contains('saving')) {
+        sel.disabled = !canEditData();
+      }
+    });
+
+    // Leave restricted modules/tabs if downgraded
+    if (!isSuperAdminRole() && currentModule === 'admin-users') {
+      switchModule('dashboard');
+    }
+    if (!canEditData() && currentModule === 'schedule-recap' && currentTab === 'report') {
+      switchTab('calendar');
+    }
+  }
+
+  function closeProfileMenu() {
+    const profileMenu = $('profileMenu');
+    const profileBtn = $('userProfileBtn');
+    if (profileMenu) profileMenu.classList.remove('show');
+    if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openLoginModal() {
+    closeProfileMenu();
+    const modal = $('loginModal');
+    if (!modal) return;
+    setLoginModalMessage('', '');
+    const pass = $('loginPassword');
+    if (pass) pass.value = '';
+    modal.classList.add('show');
+    const userInp = $('loginUsername');
+    if (userInp) setTimeout(function () { userInp.focus(); }, 30);
+  }
+
+  function closeLoginModal() {
+    const modal = $('loginModal');
+    if (modal) modal.classList.remove('show');
+    setLoginModalMessage('', '');
+  }
+
+  function setLoginModalMessage(msg, type) {
+    const el = $('loginModalMessage');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'modal-message' + (msg ? (' show ' + (type || 'info')) : '');
+  }
+
+  function openChangePassModal() {
+    closeProfileMenu();
+    if (!canEditData()) {
+      openLoginModal();
+      return;
+    }
+    const modal = $('changePassModal');
+    if (!modal) return;
+    const form = $('changePassForm');
+    if (form) form.reset();
+    setChangePassMessage('', '');
+    modal.classList.add('show');
+    const oldInp = $('cpOldPass');
+    if (oldInp) setTimeout(function () { oldInp.focus(); }, 30);
+  }
+
+  function closeChangePassModal() {
+    const modal = $('changePassModal');
+    if (modal) modal.classList.remove('show');
+    setChangePassMessage('', '');
+  }
+
+  function setChangePassMessage(msg, type) {
+    const el = $('changePassMessage');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'modal-message' + (msg ? (' show ' + (type || 'info')) : '');
+  }
+
+  function handleAuthError(res) {
+    if (!res || !res.authError) return false;
+    if (res.code === 'AUTH_REQUIRED') {
+      authUser = null;
+      setStoredToken('');
+      applyAuthUi();
+      showError(res.message || 'Sesi berakhir. Silakan masuk kembali.');
+      openLoginModal();
+      return true;
+    }
+    showError(res.message || 'Akses ditolak.');
+    return true;
+  }
+
+  function initAuth() {
+    authUser = null;
+    authSessionToken = '';
+    applyAuthUi();
+
+    const savedToken = getStoredToken();
+    if (!savedToken) return;
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (res && res.success && res.authenticated && res.user) {
+          authSessionToken = savedToken;
+          authUser = res.user;
+          applyAuthUi();
+        } else {
+          setStoredToken('');
+          authUser = null;
+          applyAuthUi();
+        }
+      })
+      .withFailureHandler(function () {
+        // Biarkan tetap mode Umum jika validasi gagal.
+      })
+      .validateSession(savedToken);
+  }
+
+  function handleLoginSubmit(event) {
+    event.preventDefault();
+    const userInp = $('loginUsername');
+    const passInp = $('loginPassword');
+    const btn = $('loginSubmitBtn');
+    const username = userInp ? userInp.value.trim() : '';
+    const password = passInp ? passInp.value : '';
+
+    if (!username || !password) {
+      setLoginModalMessage('Username dan password wajib diisi.', 'error');
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+    }
+    setLoginModalMessage('Memverifikasi akun...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk';
+        }
+        if (!res || !res.success || !res.token || !res.user) {
+          setLoginModalMessage((res && res.message) || 'Login gagal.', 'error');
+          return;
+        }
+        setStoredToken(res.token);
+        authUser = res.user;
+        applyAuthUi();
+        closeLoginModal();
+        showMessage(res.message || 'Berhasil masuk.', 'success');
+      })
+      .withFailureHandler(function (err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk';
+        }
+        setLoginModalMessage((err && err.message) || 'Gagal menghubungi server.', 'error');
+      })
+      .loginUser(username, password);
+  }
+
+  function handleLogout() {
+    closeProfileMenu();
+    const oldToken = authSessionToken;
+    authUser = null;
+    setStoredToken('');
+    applyAuthUi();
+    showMessage('Anda telah keluar. Saat ini menggunakan Mode Umum (Lihat Saja).', 'info');
+    if (oldToken) {
+      google.script.run.logoutUser(oldToken);
+    }
+  }
+
+  function handleChangePasswordSubmit(event) {
+    event.preventDefault();
+    const oldPass = ($('cpOldPass') && $('cpOldPass').value) || '';
+    const newPass = ($('cpNewPass') && $('cpNewPass').value) || '';
+    const confirmPass = ($('cpConfirmPass') && $('cpConfirmPass').value) || '';
+    const btn = $('changePassSubmitBtn');
+
+    if (newPass.length < 6) {
+      setChangePassMessage('Password baru minimal 6 karakter.', 'error');
+      return;
+    }
+    if (newPass !== confirmPass) {
+      setChangePassMessage('Konfirmasi password baru tidak cocok.', 'error');
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    setChangePassMessage('Menyimpan password...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) btn.disabled = false;
+        if (!res || !res.success) {
+          if (handleAuthError(res)) {
+            closeChangePassModal();
+            return;
+          }
+          setChangePassMessage((res && res.message) || 'Gagal mengganti password.', 'error');
+          return;
+        }
+        closeChangePassModal();
+        showMessage(res.message || 'Password berhasil diperbarui.', 'success');
+      })
+      .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        setChangePassMessage((err && err.message) || 'Gagal menghubungi server.', 'error');
+      })
+      .changeOwnPassword(authSessionToken, oldPass, newPass);
+  }
+
+  function bindAuthEvents() {
+    const topLoginBtn = $('topbarLoginBtn');
+    const profileLoginBtn = $('profileLoginBtn');
+    const profileLogoutBtn = $('profileLogoutBtn');
+    const profileChangePassBtn = $('profileChangePassBtn');
+    const closeLoginBtn = $('closeLoginModal');
+    const loginModal = $('loginModal');
+    const loginForm = $('loginForm');
+    const loginTogglePass = $('loginTogglePass');
+    const closeCpBtn = $('closeChangePassModal');
+    const cpModal = $('changePassModal');
+    const cpForm = $('changePassForm');
+
+    if (topLoginBtn) topLoginBtn.addEventListener('click', openLoginModal);
+    if (profileLoginBtn) profileLoginBtn.addEventListener('click', openLoginModal);
+    if (profileLogoutBtn) profileLogoutBtn.addEventListener('click', handleLogout);
+    if (profileChangePassBtn) profileChangePassBtn.addEventListener('click', openChangePassModal);
+
+    if (closeLoginBtn) closeLoginBtn.addEventListener('click', closeLoginModal);
+    if (loginModal) {
+      loginModal.addEventListener('click', function (e) {
+        if (e.target === loginModal) closeLoginModal();
+      });
+    }
+    if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
+    if (loginTogglePass) {
+      loginTogglePass.addEventListener('click', function () {
+        const inp = $('loginPassword');
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        loginTogglePass.textContent = show ? 'Tutup' : 'Lihat';
+      });
+    }
+
+    if (closeCpBtn) closeCpBtn.addEventListener('click', closeChangePassModal);
+    if (cpModal) {
+      cpModal.addEventListener('click', function (e) {
+        if (e.target === cpModal) closeChangePassModal();
+      });
+    }
+    if (cpForm) cpForm.addEventListener('submit', handleChangePasswordSubmit);
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeLoginModal();
+        closeChangePassModal();
+      }
+    });
+  }
+
+  window.ITAuth = {
+    getToken: function () { return authSessionToken; },
+    getUser: function () { return authUser; },
+    getRole: getAuthRole,
+    canEdit: canEditData,
+    isSuperAdmin: isSuperAdminRole,
+    openLoginModal: openLoginModal,
+    handleAuthError: handleAuthError
+  };
 
   function refreshLucideIcons() {
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -267,6 +611,7 @@
       });
     }
 
+    bindAuthEvents();
     bindThemeToggle();
     bindViewControls();
     bindDashboardRetry();
@@ -313,7 +658,11 @@
   }
 
   function switchModule(moduleName, optionalTab) {
-    currentModule = moduleName || 'dashboard';
+    let target = moduleName || 'dashboard';
+    if (target === 'admin-users' && !isSuperAdminRole()) {
+      target = 'dashboard';
+    }
+    currentModule = target;
 
     const dashboardContent = document.querySelector('.dashboard-content');
     if (dashboardContent) {
@@ -321,6 +670,7 @@
       dashboardContent.classList.toggle('schedule-recap-active', currentModule === 'schedule-recap');
       dashboardContent.classList.toggle('daily-activity-active', currentModule === 'daily-activity');
       dashboardContent.classList.toggle('inventory-active', currentModule === 'inventory');
+      dashboardContent.classList.toggle('admin-users-active', currentModule === 'admin-users');
     }
 
     document.querySelectorAll('.menu-item').forEach(function (item) {
@@ -335,10 +685,17 @@
       'dashboard': 'Dashboard',
       'schedule-recap': 'Jadwal & Rekap',
       'daily-activity': 'Daily Activity',
-      'inventory': 'Inventaris IT'
+      'inventory': 'Inventaris IT',
+      'admin-users': 'Manajemen Akun'
     };
 
     setText('breadcrumbCurrent', breadcrumbMap[currentModule] || 'Dashboard');
+
+    if (currentModule === 'admin-users' && window.ITAdminUsers) {
+      window.ITAdminUsers.refresh();
+    }
+
+    closeProfileMenu();
 
     if (currentModule === 'schedule-recap') {
       switchTab(optionalTab || currentTab || 'calendar');
@@ -367,7 +724,11 @@
   }
 
   function switchTab(tabName) {
-    currentTab = tabName || 'calendar';
+    let target = tabName || 'calendar';
+    if (target === 'report' && !canEditData()) {
+      target = 'calendar';
+    }
+    currentTab = target;
 
     document.querySelectorAll('.module-tab').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.tab === currentTab);
@@ -1575,6 +1936,7 @@
               data-original="${escapeHtml(status)}"
               aria-label="${escapeHtml(member.name)} tanggal ${day.day} ${escapeHtml(data.monthName || '')}"
               title="${escapeHtml(member.name)} - ${day.day} ${escapeHtml(data.monthName || '')}"
+              ${canEditData() ? '' : 'disabled'}
               onchange="window.ITSchedule.updateShift(this)"
             >
         `;
@@ -1697,6 +2059,7 @@
               data-original="${escapeHtml(status)}"
               aria-label="${escapeHtml(member.name)} tanggal ${day.day} ${escapeHtml(data.monthName || '')}"
               title="${escapeHtml(member.name)} - ${day.day} ${escapeHtml(data.monthName || '')}"
+              ${canEditData() ? '' : 'disabled'}
               onchange="window.ITSchedule.updateShift(this)"
             >
         `;
@@ -1736,6 +2099,13 @@
   function updateShift(selectElement) {
     if (!selectElement || selectElement.disabled) return;
 
+    if (!canEditData()) {
+      selectElement.value = normalizeStatus(selectElement.dataset.original || '');
+      showMessage('Silakan masuk sebagai Admin atau Super Admin untuk mengubah jadwal.', 'info');
+      openLoginModal();
+      return;
+    }
+
     const targetMonth = selectElement.dataset.month || currentMonth;
     const rowNumber = Number(selectElement.dataset.row);
     const day = Number(selectElement.dataset.day);
@@ -1771,6 +2141,10 @@
 
         if (!result || !result.success) {
           selectElement.value = oldStatus;
+          if (handleAuthError(result)) {
+            updateConnectionStatus();
+            return;
+          }
 
           showMessage(
             result && result.message
@@ -1823,7 +2197,8 @@
         rowNumber,
         day,
         newStatus,
-        targetMonth
+        targetMonth,
+        authSessionToken
       );
   }
 
@@ -2100,6 +2475,11 @@
   ===================================== */
 
   function downloadReport(type) {
+    if (!canEditData()) {
+      showMessage('Fitur download laporan khusus Admin & Super Admin.', 'info');
+      openLoginModal();
+      return;
+    }
     if (currentMonth === 'all') {
       showMessage('Pilih satu bulan spesifik di dropdown Periode Jadwal untuk mengunduh laporan PDF / Excel.', 'info');
       return;
@@ -2135,6 +2515,7 @@
         button.innerHTML = originalContent;
 
         if (!result || !result.success) {
+          if (handleAuthError(result)) return;
           showMessage(
             result && result.message
               ? result.message
@@ -2172,9 +2553,9 @@
       });
 
     if (isPdf) {
-      handler.exportPDF(currentMonth);
+      handler.exportPDF(currentMonth, authSessionToken);
     } else {
-      handler.exportExcel(currentMonth);
+      handler.exportExcel(currentMonth, authSessionToken);
     }
   }
 
@@ -2370,6 +2751,10 @@
   }
 
   function openMemberModal() {
+    if (!isSuperAdminRole()) {
+      showMessage('Kelola anggota tim hanya dapat dilakukan oleh Super Admin.', 'error');
+      return;
+    }
     if (currentMonth === 'all') {
       showMessage('Pilih satu bulan spesifik di dropdown Periode Jadwal untuk mengelola anggota.', 'info');
       return;
@@ -2473,6 +2858,10 @@
         btn.textContent = '+ Tambah';
 
         if (!res || !res.success) {
+          if (handleAuthError(res)) {
+            closeMemberModal();
+            return;
+          }
           setMemberModalMessage((res && res.message) || 'Gagal menambah anggota.', 'error');
           return;
         }
@@ -2487,7 +2876,7 @@
         btn.textContent = '+ Tambah';
         setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat menambah anggota.', 'error');
       })
-      .addMember(name, currentMonth);
+      .addMember(name, currentMonth, authSessionToken);
   }
 
   function handleRenameMember(rowNumber, btn) {
@@ -2512,6 +2901,10 @@
         btn.textContent = 'Simpan';
 
         if (!res || !res.success) {
+          if (handleAuthError(res)) {
+            closeMemberModal();
+            return;
+          }
           setMemberModalMessage((res && res.message) || 'Gagal mengubah nama.', 'error');
           return;
         }
@@ -2525,7 +2918,7 @@
         btn.textContent = 'Simpan';
         setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat mengubah nama.', 'error');
       })
-      .renameMember(Number(rowNumber), newName, currentMonth);
+      .renameMember(Number(rowNumber), newName, currentMonth, authSessionToken);
   }
 
   function handleRemoveMember(rowNumber, btn) {
@@ -2548,6 +2941,10 @@
         btn.textContent = 'Hapus';
 
         if (!res || !res.success) {
+          if (handleAuthError(res)) {
+            closeMemberModal();
+            return;
+          }
           setMemberModalMessage((res && res.message) || 'Gagal menghapus anggota.', 'error');
           return;
         }
@@ -2561,7 +2958,7 @@
         btn.textContent = 'Hapus';
         setMemberModalMessage((err && err.message) || 'Terjadi kesalahan saat menghapus anggota.', 'error');
       })
-      .removeMember(Number(rowNumber), currentMonth);
+      .removeMember(Number(rowNumber), currentMonth, authSessionToken);
   }
 
   /* =====================================

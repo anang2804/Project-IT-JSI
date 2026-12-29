@@ -1,0 +1,463 @@
+<!-- =========================================
+   MODULE: MANAJEMEN AKUN & AUDIT LOG (SUPER ADMIN)
+   Simpan file ini di Apps Script sebagai: AdminUsersUI.html
+========================================= -->
+<div class="module-panel role-super-only" id="adminUsersModule" data-module-panel="admin-users">
+  <section class="da-overview" aria-labelledby="auPageTitle">
+    <div class="da-overview-copy">
+      <h2 id="auPageTitle">Manajemen Akun &amp; Audit Log</h2>
+      <p>Khusus Super Admin — kelola akun Admin/Super Admin dan pantau aktivitas sistem.</p>
+    </div>
+    <div class="da-follow-up" aria-live="polite">
+      <div>
+        <span>Akun aktif</span>
+        <small id="auStatsDetail">0 Super Admin · 0 Admin</small>
+      </div>
+      <strong id="auStatsTotal">0</strong>
+    </div>
+  </section>
+
+  <div class="module-tabs" role="tablist" aria-label="Tab Manajemen Akun">
+    <div class="module-tabs-group">
+      <button type="button" class="module-tab au-tab active" data-au-tab="users" role="tab">Daftar Akun</button>
+      <button type="button" class="module-tab au-tab" data-au-tab="audit" role="tab">Audit Log</button>
+    </div>
+    <button type="button" id="auRefreshBtn" class="manage-members-btn">
+      <span>↻</span> Refresh
+    </button>
+  </div>
+
+  <!-- TAB: DAFTAR AKUN -->
+  <div id="auTabUsers" class="au-tab-panel active">
+    <section class="da-panel" aria-labelledby="auCreateTitle">
+      <div class="da-section-heading">
+        <div>
+          <h3 id="auCreateTitle">Tambah Akun Baru</h3>
+          <p>Password otomatis di-hash sebelum disimpan ke sheet Users.</p>
+        </div>
+      </div>
+
+      <form id="auCreateForm" class="au-form" autocomplete="off">
+        <div class="au-form-grid">
+          <div class="da-field">
+            <label for="auUsername">Username *</label>
+            <input type="text" id="auUsername" placeholder="Masukkan username bebas" required>
+          </div>
+          <div class="da-field">
+            <label for="auFullName">Nama Lengkap *</label>
+            <input type="text" id="auFullName" placeholder="contoh: Budi Santoso" maxlength="80" required>
+          </div>
+          <div class="da-field">
+            <label for="auRole">Role *</label>
+            <select id="auRole" required>
+              <option value="admin">Admin</option>
+              <option value="super_admin">Super Admin</option>
+            </select>
+          </div>
+          <div class="da-field">
+            <label for="auPassword">Password Awal * (min. 6)</label>
+            <input type="password" id="auPassword" placeholder="Minimal 6 karakter" minlength="6" required>
+          </div>
+        </div>
+        <div class="da-form-actions">
+          <span id="auFeedback" class="da-feedback" role="status" aria-live="polite"></span>
+          <button type="submit" id="auCreateBtn" class="da-btn-primary">Buat Akun</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="da-panel">
+      <div class="da-section-heading">
+        <div>
+          <h3>Daftar Akun Terdaftar</h3>
+          <p>Ubah role, reset password, atau nonaktifkan akun kapan saja.</p>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table class="au-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Nama Lengkap</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Login Terakhir</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="auUsersBody">
+            <tr><td colspan="6" class="empty-state">Silakan buka menu ini sebagai Super Admin.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB: AUDIT LOG -->
+  <div id="auTabAudit" class="au-tab-panel">
+    <section class="da-panel">
+      <div class="da-section-heading">
+        <div>
+          <h3>Riwayat Aktivitas (Audit Log)</h3>
+          <p id="auAuditSummary">Menampilkan 100 log terbaru.</p>
+        </div>
+        <select id="auAuditLimit" class="ref-select" aria-label="Jumlah log">
+          <option value="50">50 terbaru</option>
+          <option value="100" selected>100 terbaru</option>
+          <option value="200">200 terbaru</option>
+          <option value="300">300 terbaru</option>
+        </select>
+      </div>
+      <div class="table-wrapper">
+        <table class="au-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Aksi</th>
+              <th>Target</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="auAuditBody">
+            <tr><td colspan="6" class="empty-state">Memuat log aktivitas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- MODAL: EDIT AKUN -->
+<div id="auEditModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auEditModalTitle">
+  <div class="modal-card auth-modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 id="auEditModalTitle">Edit Akun</h3>
+        <small id="auEditUsernameLabel">-</small>
+      </div>
+      <button type="button" id="closeAuEditModal" class="modal-close" aria-label="Tutup">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="auEditForm" class="auth-form" autocomplete="off">
+        <input type="hidden" id="auEditUsername">
+        <div class="auth-field">
+          <label for="auEditFullName">Nama Lengkap</label>
+          <input type="text" id="auEditFullName" maxlength="80" required>
+        </div>
+        <div class="auth-field">
+          <label for="auEditRole">Role</label>
+          <select id="auEditRole" required>
+            <option value="admin">Admin</option>
+            <option value="super_admin">Super Admin</option>
+          </select>
+        </div>
+        <div class="auth-field">
+          <label for="auEditActive">Status Akun</label>
+          <select id="auEditActive" required>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+          </select>
+        </div>
+        <div class="auth-field">
+          <label for="auEditNewPassword">Reset Password (kosongkan jika tidak diubah)</label>
+          <input type="password" id="auEditNewPassword" minlength="6" placeholder="Biarkan kosong jika tetap">
+        </div>
+        <div id="auEditMessage" class="modal-message" role="alert"></div>
+        <button type="submit" id="auEditSubmitBtn" class="btn-primary auth-submit-btn">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const auEl = id => document.getElementById(id);
+  let auActiveTab = 'users';
+  let auUsersCache = [];
+
+  function auEsc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function auFeedback(msg, isError) {
+    const el = auEl('auFeedback');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'da-feedback' + (msg ? (isError ? ' da-feedback-error' : ' da-feedback-ok') : '');
+  }
+
+  function auEditMsg(msg, isError) {
+    const el = auEl('auEditMessage');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'modal-message' + (msg ? (' show ' + (isError ? 'error' : 'success')) : '');
+  }
+
+  function auRoleBadge(role) {
+    if (role === 'super_admin') return '<span class="role-badge role-badge-super">Super Admin</span>';
+    if (role === 'admin') return '<span class="role-badge role-badge-admin">Admin</span>';
+    return '<span class="role-badge role-badge-neutral">' + auEsc(role || '-') + '</span>';
+  }
+
+  function auSwitchTab(tab) {
+    auActiveTab = tab || 'users';
+    document.querySelectorAll('.au-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.auTab === auActiveTab);
+    });
+    if (auEl('auTabUsers')) auEl('auTabUsers').classList.toggle('active', auActiveTab === 'users');
+    if (auEl('auTabAudit')) auEl('auTabAudit').classList.toggle('active', auActiveTab === 'audit');
+    if (auActiveTab === 'users') loadUsers();
+    else loadAuditLogs();
+  }
+
+  function loadUsers() {
+    if (!window.ITAuth || !window.ITAuth.isSuperAdmin()) return;
+    const tbody = auEl('auUsersBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Memuat daftar akun...</td></tr>';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
+          if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">' + auEsc((res && res.message) || 'Gagal memuat akun.') + '</td></tr>';
+          return;
+        }
+        auUsersCache = Array.isArray(res.users) ? res.users : [];
+        const activeUsers = auUsersCache.filter(u => u.active);
+        const superCount = activeUsers.filter(u => u.role === 'super_admin').length;
+        const adminCount = activeUsers.filter(u => u.role === 'admin').length;
+        if (auEl('auStatsTotal')) auEl('auStatsTotal').textContent = String(activeUsers.length);
+        if (auEl('auStatsDetail')) auEl('auStatsDetail').textContent = superCount + ' Super Admin · ' + adminCount + ' Admin';
+
+        const currentUser = (window.ITAuth.getUser() || {}).username || '';
+        if (!auUsersCache.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada akun terdaftar.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = auUsersCache.map(u => {
+          const isSelf = u.username === currentUser;
+          const statusBadge = u.active
+            ? '<span class="role-badge role-badge-active">Aktif</span>'
+            : '<span class="role-badge role-badge-inactive">Nonaktif</span>';
+          return '<tr>' +
+            '<td><strong>' + auEsc(u.username) + '</strong>' + (isSelf ? ' <small class="au-self-tag">(Anda)</small>' : '') + '</td>' +
+            '<td>' + auEsc(u.fullName) + '</td>' +
+            '<td>' + auRoleBadge(u.role) + '</td>' +
+            '<td>' + statusBadge + '</td>' +
+            '<td>' + auEsc(u.lastLogin || '-') + '</td>' +
+            '<td class="au-actions-cell">' +
+              '<button type="button" class="da-action-btn" data-au-action="edit" data-username="' + auEsc(u.username) + '">Edit</button>' +
+              '<button type="button" class="da-action-btn da-action-del" data-au-action="delete" data-username="' + auEsc(u.username) + '"' + (isSelf ? ' disabled' : '') + '>Hapus</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      })
+      .withFailureHandler(err => {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">' + auEsc((err && err.message) || 'Gagal memuat akun.') + '</td></tr>';
+      })
+      .getUsersList(window.ITAuth.getToken());
+  }
+
+  function loadAuditLogs() {
+    if (!window.ITAuth || !window.ITAuth.isSuperAdmin()) return;
+    const tbody = auEl('auAuditBody');
+    const limit = Number((auEl('auAuditLimit') && auEl('auAuditLimit').value) || 100);
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Memuat log aktivitas...</td></tr>';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
+          if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">' + auEsc((res && res.message) || 'Gagal memuat audit log.') + '</td></tr>';
+          return;
+        }
+        const logs = Array.isArray(res.logs) ? res.logs : [];
+        if (auEl('auAuditSummary')) {
+          auEl('auAuditSummary').textContent = 'Menampilkan ' + logs.length + ' dari ' + (res.total || logs.length) + ' log terbaru.';
+        }
+        if (!logs.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada aktivitas tercatat.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = logs.map(l => {
+          return '<tr>' +
+            '<td style="white-space:nowrap;">' + auEsc(l.timestamp) + '</td>' +
+            '<td><strong>' + auEsc(l.username) + '</strong></td>' +
+            '<td>' + auRoleBadge(l.role) + '</td>' +
+            '<td><code class="au-action-code">' + auEsc(l.action) + '</code></td>' +
+            '<td>' + auEsc(l.target) + '</td>' +
+            '<td>' + auEsc(l.detail) + '</td>' +
+          '</tr>';
+        }).join('');
+      })
+      .withFailureHandler(err => {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">' + auEsc((err && err.message) || 'Gagal memuat audit log.') + '</td></tr>';
+      })
+      .getAuditLogs(window.ITAuth.getToken(), limit);
+  }
+
+  function handleCreateUser(e) {
+    e.preventDefault();
+    if (!window.ITAuth || !window.ITAuth.isSuperAdmin()) return;
+    const btn = auEl('auCreateBtn');
+    const payload = {
+      username: auEl('auUsername').value.trim().toLowerCase(),
+      fullName: auEl('auFullName').value.trim(),
+      role: auEl('auRole').value,
+      password: auEl('auPassword').value
+    };
+    btn.disabled = true;
+    auFeedback('Membuat akun...', false);
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
+          auFeedback((res && res.message) || 'Gagal membuat akun.', true);
+          return;
+        }
+        auEl('auCreateForm').reset();
+        auFeedback(res.message, false);
+        loadUsers();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        auFeedback((err && err.message) || 'Gagal membuat akun.', true);
+      })
+      .createUserAccount(window.ITAuth.getToken(), payload);
+  }
+
+  function openEditModal(username) {
+    const user = auUsersCache.find(u => u.username === username);
+    if (!user) return;
+    auEl('auEditUsername').value = user.username;
+    auEl('auEditUsernameLabel').textContent = '@' + user.username;
+    auEl('auEditFullName').value = user.fullName;
+    auEl('auEditRole').value = user.role;
+    auEl('auEditActive').value = user.active ? 'true' : 'false';
+    auEl('auEditNewPassword').value = '';
+    auEditMsg('', false);
+    auEl('auEditModal').classList.add('show');
+    auEl('auEditFullName').focus();
+  }
+
+  function closeEditModal() {
+    if (auEl('auEditModal')) auEl('auEditModal').classList.remove('show');
+    auEditMsg('', false);
+  }
+
+  function handleEditUser(e) {
+    e.preventDefault();
+    if (!window.ITAuth || !window.ITAuth.isSuperAdmin()) return;
+    const btn = auEl('auEditSubmitBtn');
+    const payload = {
+      username: auEl('auEditUsername').value,
+      fullName: auEl('auEditFullName').value.trim(),
+      role: auEl('auEditRole').value,
+      active: auEl('auEditActive').value === 'true',
+      newPassword: auEl('auEditNewPassword').value
+    };
+    btn.disabled = true;
+    auEditMsg('Menyimpan perubahan...', false);
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) {
+            closeEditModal();
+            return;
+          }
+          auEditMsg((res && res.message) || 'Gagal menyimpan perubahan.', true);
+          return;
+        }
+        closeEditModal();
+        auFeedback(res.message, false);
+        loadUsers();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        auEditMsg((err && err.message) || 'Gagal menyimpan perubahan.', true);
+      })
+      .updateUserAccount(window.ITAuth.getToken(), payload);
+  }
+
+  function handleDeleteUser(username) {
+    if (!window.ITAuth || !window.ITAuth.isSuperAdmin()) return;
+    if (!confirm('Hapus akun "' + username + '" secara permanen?')) return;
+    auFeedback('Menghapus akun ' + username + '...', false);
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
+          auFeedback((res && res.message) || 'Gagal menghapus akun.', true);
+          return;
+        }
+        auFeedback(res.message, false);
+        loadUsers();
+      })
+      .withFailureHandler(err => auFeedback((err && err.message) || 'Gagal menghapus akun.', true))
+      .deleteUserAccount(window.ITAuth.getToken(), username);
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.au-tab').forEach(btn => {
+      btn.addEventListener('click', () => auSwitchTab(btn.dataset.auTab));
+    });
+    if (auEl('auRefreshBtn')) {
+      auEl('auRefreshBtn').addEventListener('click', () => {
+        if (auActiveTab === 'users') loadUsers();
+        else loadAuditLogs();
+      });
+    }
+    if (auEl('auAuditLimit')) {
+      auEl('auAuditLimit').addEventListener('change', loadAuditLogs);
+    }
+    if (auEl('auCreateForm')) {
+      auEl('auCreateForm').addEventListener('submit', handleCreateUser);
+    }
+    if (auEl('auUsersBody')) {
+      auEl('auUsersBody').addEventListener('click', event => {
+        const btn = event.target.closest('button[data-au-action]');
+        if (!btn) return;
+        const username = btn.dataset.username;
+        if (btn.dataset.auAction === 'edit') openEditModal(username);
+        else if (btn.dataset.auAction === 'delete') handleDeleteUser(username);
+      });
+    }
+    if (auEl('closeAuEditModal')) auEl('closeAuEditModal').addEventListener('click', closeEditModal);
+    if (auEl('auEditModal')) {
+      auEl('auEditModal').addEventListener('click', e => {
+        if (e.target === auEl('auEditModal')) closeEditModal();
+      });
+    }
+    if (auEl('auEditForm')) auEl('auEditForm').addEventListener('submit', handleEditUser);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeEditModal();
+    });
+  }
+
+  window.ITAdminUsers = {
+    refresh: function () {
+      if (auActiveTab === 'users') loadUsers();
+      else loadAuditLogs();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindEvents);
+  } else {
+    bindEvents();
+  }
+})();
+</script>

@@ -19,7 +19,7 @@
     </div>
   </section>
 
-  <section class="da-panel" aria-labelledby="daFormTitle">
+  <section class="da-panel role-admin-only" aria-labelledby="daFormTitle">
     <div class="da-section-heading">
       <div>
         <h3 id="daFormTitle">Catat pekerjaan</h3>
@@ -135,8 +135,8 @@
       </div>
 
       <div class="da-export-actions">
-        <button type="button" id="daExportPdfBtn" class="da-button da-button-secondary">Unduh PDF</button>
-        <button type="button" id="daExportExcelBtn" class="da-button da-button-secondary">Unduh Excel</button>
+        <button type="button" id="daExportPdfBtn" class="da-button da-button-secondary role-admin-only">Unduh PDF</button>
+        <button type="button" id="daExportExcelBtn" class="da-button da-button-secondary role-admin-only">Unduh Excel</button>
         <button type="button" id="daRefreshBtn" class="da-button da-button-secondary">Refresh data</button>
       </div>
     </div>
@@ -882,7 +882,7 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
           notesHtml +
           (docHtml ? '<div class="da-entry-doc">' + docHtml + '</div>' : '') +
         '</div>' +
-        '<div class="da-entry-actions">' +
+        '<div class="da-entry-actions role-admin-only">' +
           '<button type="button" class="da-action-btn" data-action="edit" data-id="' + daEsc(item.id) + '">Edit</button>' +
           '<button type="button" class="da-action-btn da-action-del" data-action="delete" data-id="' + daEsc(item.id) + '">Hapus</button>' +
         '</div>' +
@@ -941,6 +941,12 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
 
   function daSubmit(e) {
     e.preventDefault();
+    if (!window.ITAuth || !window.ITAuth.canEdit()) {
+      daFeedback('Silakan masuk sebagai Admin atau Super Admin untuk menyimpan data.', true);
+      if (window.ITAuth) window.ITAuth.openLoginModal();
+      return;
+    }
+    const token = window.ITAuth.getToken();
     const editId = daEl('daEditId').value.trim();
     const btn = daEl('daSubmitBtn');
     const fileInput = daEl('daFile');
@@ -973,6 +979,7 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
         .withSuccessHandler(res => {
           btn.disabled = false;
           if (!res || !res.success) {
+            if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
             daFeedback((res && res.message) || 'Gagal menyimpan.', true);
             return;
           }
@@ -985,8 +992,8 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
           daFeedback((err && err.message) || 'Gagal menyimpan.', true);
         });
 
-      if (editId) runner.updateDailyActivity(payload);
-      else runner.addDailyActivity(payload);
+      if (editId) runner.updateDailyActivity(payload, token);
+      else runner.addDailyActivity(payload, token);
     }).catch(err => {
       btn.disabled = false;
       daFeedback(err.message || 'Gagal membaca file.', true);
@@ -1027,11 +1034,17 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
   }
 
   function daRemove(id) {
+    if (!window.ITAuth || !window.ITAuth.canEdit()) {
+      daFeedback('Silakan masuk sebagai Admin atau Super Admin untuk menghapus data.', true);
+      if (window.ITAuth) window.ITAuth.openLoginModal();
+      return;
+    }
     if (!confirm('Hapus catatan ' + id + '?')) return;
     daFeedback('Menghapus ' + id + '...', false);
     google.script.run
       .withSuccessHandler(res => {
         if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
           daFeedback((res && res.message) || 'Gagal menghapus.', true);
           return;
         }
@@ -1039,10 +1052,16 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
         loadDailyActivities();
       })
       .withFailureHandler(err => daFeedback((err && err.message) || 'Gagal menghapus.', true))
-      .deleteDailyActivity(id);
+      .deleteDailyActivity(id, window.ITAuth.getToken());
   }
 
   function daExport(type) {
+    if (!window.ITAuth || !window.ITAuth.canEdit()) {
+      daFeedback('Fitur unduh laporan khusus Admin & Super Admin.', true);
+      if (window.ITAuth) window.ITAuth.openLoginModal();
+      return;
+    }
+    const token = window.ITAuth.getToken();
     const isPdf = type === 'pdf';
     const btn = daEl(isPdf ? 'daExportPdfBtn' : 'daExportExcelBtn');
     const orig = btn.textContent;
@@ -1054,6 +1073,7 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
         btn.disabled = false;
         btn.textContent = orig;
         if (!res || !res.success || !res.base64) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
           daFeedback((res && res.message) || 'Gagal export laporan.', true);
           return;
         }
@@ -1077,8 +1097,8 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
         daFeedback((err && err.message) || 'Gagal export laporan.', true);
       });
 
-    if (isPdf) runner.exportDailyActivityPDF(daGetFilters());
-    else runner.exportDailyActivityExcel(daGetFilters());
+    if (isPdf) runner.exportDailyActivityPDF(daGetFilters(), token);
+    else runner.exportDailyActivityExcel(daGetFilters(), token);
   }
 
   function bindDaEvents() {

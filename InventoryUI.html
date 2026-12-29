@@ -17,7 +17,7 @@
     </div>
   </section>
 
-  <section class="da-panel" aria-labelledby="invFormTitle">
+  <section class="da-panel role-admin-only" aria-labelledby="invFormTitle">
     <div class="da-section-heading">
       <div>
         <h3 id="invFormTitle">Tambah barang</h3>
@@ -376,7 +376,7 @@ html[data-theme="dark"] #inventory {
             : '') +
           docHtml +
         '</div>' +
-        '<div class="da-entry-actions">' +
+        '<div class="da-entry-actions role-admin-only">' +
           '<button type="button" class="da-action-btn" data-action="edit" data-id="' + esc(item.itemId) +
             '" aria-label="Edit ' + esc(item.name) + '">Edit</button>' +
           '<button type="button" class="da-action-btn da-action-del" data-action="delete" data-id="' +
@@ -470,12 +470,18 @@ html[data-theme="dark"] #inventory {
   }
 
   function remove(itemId) {
+    if (!window.ITAuth || !window.ITAuth.canEdit()) {
+      feedback('Silakan masuk sebagai Admin atau Super Admin untuk menghapus barang.', true);
+      if (window.ITAuth) window.ITAuth.openLoginModal();
+      return;
+    }
     if (!confirm('Hapus barang ' + itemId + '?')) return;
     feedback('Menghapus ' + itemId + '...', false);
 
     google.script.run
       .withSuccessHandler(res => {
         if (!res || !res.success) {
+          if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
           feedback((res && res.message) || 'Gagal menghapus barang.', true);
           return;
         }
@@ -483,7 +489,7 @@ html[data-theme="dark"] #inventory {
         load();
       })
       .withFailureHandler(error => feedback((error && error.message) || 'Gagal menghapus barang.', true))
-      .deleteInventoryItem(itemId);
+      .deleteInventoryItem(itemId, window.ITAuth.getToken());
   }
 
   function invReadFileAsBase64(file) {
@@ -507,6 +513,12 @@ html[data-theme="dark"] #inventory {
 
   function submit(event) {
     event.preventDefault();
+    if (!window.ITAuth || !window.ITAuth.canEdit()) {
+      feedback('Silakan masuk sebagai Admin atau Super Admin untuk menyimpan barang.', true);
+      if (window.ITAuth) window.ITAuth.openLoginModal();
+      return;
+    }
+    const token = window.ITAuth.getToken();
     const button = $('invSubmitBtn');
     const itemId = $('invItemId').value.trim();
     const userName = $('invUserName').value.trim();
@@ -555,6 +567,7 @@ html[data-theme="dark"] #inventory {
         .withSuccessHandler(res => {
           button.disabled = false;
           if (!res || !res.success) {
+            if (window.ITAuth && window.ITAuth.handleAuthError(res)) return;
             feedback((res && res.message) || 'Gagal menyimpan barang.', true);
             return;
           }
@@ -567,8 +580,8 @@ html[data-theme="dark"] #inventory {
           feedback((error && error.message) || 'Gagal menyimpan barang.', true);
         });
 
-      if (itemId) runner.updateInventoryItem(payload);
-      else runner.addInventoryItem(payload);
+      if (itemId) runner.updateInventoryItem(payload, token);
+      else runner.addInventoryItem(payload, token);
     }).catch(error => {
       button.disabled = false;
       feedback((error && error.message) || 'Gagal membaca file.', true);

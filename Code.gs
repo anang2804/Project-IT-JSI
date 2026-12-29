@@ -554,7 +554,16 @@ function getMemberRecap(monthKey) {
    MEMPERBARUI SHIFT
 ========================================= */
 
-function updateShift(rowNumber, day, status, monthKey) {
+function updateShift(rowNumber, day, status, monthKey, sessionToken) {
+  try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    return updateShiftInternal_(rowNumber, day, status, monthKey, actor);
+  } catch (error) {
+    return authErrorResponse_(error);
+  }
+}
+
+function updateShiftInternal_(rowNumber, day, status, monthKey, actor) {
   const lock = LockService.getScriptLock();
 
   try {
@@ -604,6 +613,10 @@ function updateShift(rowNumber, day, status, monthKey) {
     sheet.getRange(rowNumber, column).setValue(status);
 
     SpreadsheetApp.flush();
+
+    if (actor) {
+      authLog_(actor, 'UPDATE_SHIFT', monthKey + ' / ' + name, 'Tanggal ' + day + ' -> ' + (status || '-'));
+    }
 
     return {
       success: true,
@@ -735,10 +748,11 @@ function rebuildDailySummaryFormulas(sheet, firstDataRow, lastMemberRow, totalDa
   }
 }
 
-function addMember(name, monthKey) {
+function addMember(name, monthKey, sessionToken) {
   const lock = LockService.getScriptLock();
 
   try {
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     lock.waitLock(10000);
 
     const cleanName = String(name == null ? '' : name).trim();
@@ -794,6 +808,8 @@ function addMember(name, monthKey) {
 
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'ADD_MEMBER', monthKey, 'Menambah anggota "' + cleanName + '".');
+
     return {
       success: true,
       message: 'Anggota "' + cleanName + '" berhasil ditambahkan.',
@@ -801,10 +817,7 @@ function addMember(name, monthKey) {
     };
 
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
 
   } finally {
     if (lock.hasLock()) {
@@ -813,10 +826,11 @@ function addMember(name, monthKey) {
   }
 }
 
-function renameMember(rowNumber, newName, monthKey) {
+function renameMember(rowNumber, newName, monthKey, sessionToken) {
   const lock = LockService.getScriptLock();
 
   try {
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     lock.waitLock(10000);
 
     const cleanName = String(newName == null ? '' : newName).trim();
@@ -843,6 +857,8 @@ function renameMember(rowNumber, newName, monthKey) {
     sheet.getRange(targetRow, CONFIG.NAME_COLUMN).setValue(cleanName);
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'RENAME_MEMBER', monthKey + ' / Row ' + targetRow, 'Mengubah nama menjadi "' + cleanName + '".');
+
     return {
       success: true,
       message: 'Nama anggota berhasil diubah menjadi "' + cleanName + '".',
@@ -850,10 +866,7 @@ function renameMember(rowNumber, newName, monthKey) {
     };
 
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
 
   } finally {
     if (lock.hasLock()) {
@@ -862,10 +875,11 @@ function renameMember(rowNumber, newName, monthKey) {
   }
 }
 
-function removeMember(rowNumber, monthKey) {
+function removeMember(rowNumber, monthKey, sessionToken) {
   const lock = LockService.getScriptLock();
 
   try {
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     lock.waitLock(10000);
 
     const sheet = getMonthSheet(monthKey);
@@ -897,6 +911,8 @@ function removeMember(rowNumber, monthKey) {
 
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'REMOVE_MEMBER', monthKey, 'Menghapus anggota "' + removedName + '".');
+
     return {
       success: true,
       message: 'Anggota "' + removedName + '" berhasil dihapus dari ' + CONFIG.MONTHS[monthKey] + '.',
@@ -904,10 +920,7 @@ function removeMember(rowNumber, monthKey) {
     };
 
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
 
   } finally {
     if (lock.hasLock()) {
@@ -1402,8 +1415,9 @@ function createReportHtml(data) {
    EKSPOR PDF
 ========================================= */
 
-function exportPDF(monthKey) {
+function exportPDF(monthKey, sessionToken) {
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     const data = getReportData(monthKey);
     const html = createReportHtml(data);
 
@@ -1417,6 +1431,8 @@ function exportPDF(monthKey) {
       .getAs(MimeType.PDF)
       .setName('Laporan_Tim_IT_' + monthKey + '.pdf');
 
+    authLog_(actor, 'EXPORT_PDF', 'Schedule / ' + monthKey, 'Export laporan jadwal PDF.');
+
     return {
       success: true,
       filename: pdfBlob.getName(),
@@ -1425,10 +1441,7 @@ function exportPDF(monthKey) {
     };
 
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
   }
 }
 
@@ -1437,10 +1450,11 @@ function exportPDF(monthKey) {
    EKSPOR EXCEL
 ========================================= */
 
-function exportExcel(monthKey) {
+function exportExcel(monthKey, sessionToken) {
   let tempSpreadsheet = null;
 
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     const data = getReportData(monthKey);
 
     tempSpreadsheet = SpreadsheetApp.create(
@@ -1724,6 +1738,8 @@ function exportExcel(monthKey) {
 
     const excelBlob = response.getBlob().setName(filename);
 
+    authLog_(actor, 'EXPORT_EXCEL', 'Schedule / ' + monthKey, 'Export laporan jadwal Excel.');
+
     return {
       success: true,
       filename: filename,
@@ -1732,10 +1748,7 @@ function exportExcel(monthKey) {
     };
 
   } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
+    return authErrorResponse_(error);
 
   } finally {
     if (tempSpreadsheet) {
@@ -2004,7 +2017,7 @@ function doPost(e) {
       for (let i = 0; i < days.length; i++) {
         const day = days[i];
         const previousStatus = normalizeStatus(member.shifts[day - 1] || '');
-        const res = updateShift(member.rowNumber, day, newStatus, monthKey);
+        const res = updateShiftInternal_(member.rowNumber, day, newStatus, monthKey, { username: 'api_webhook', role: 'webhook' });
         if (!res.success) {
           throw new Error('Gagal di tanggal ' + day + ': ' + res.message);
         }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-role="umum">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
@@ -52,6 +52,11 @@
           <span class="menu-icon">✎</span>
           <span>Daily Activity</span>
         </a>
+
+        <a href="#admin-users" class="menu-item role-super-only" data-module="admin-users">
+          <span class="menu-icon">⚙</span>
+          <span>Manajemen Akun</span>
+        </a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -97,30 +102,52 @@
               <span class="theme-label" id="themeLabel">Gelap</span>
             </button>
 
+            <button type="button" id="topbarLoginBtn" class="auth-topbar-btn role-umum-only"
+              aria-label="Masuk sebagai Admin atau Super Admin">
+              <span>Masuk</span>
+            </button>
+
             <div class="profile-menu-wrap">
               <button type="button" id="userProfileBtn" class="user-profile user-profile-btn"
                 aria-haspopup="menu" aria-expanded="false" aria-controls="profileMenu"
                 aria-label="Buka menu profil">
-                <span class="user-avatar">IT</span>
+                <span class="user-avatar" id="profileAvatar">UM</span>
                 <span class="user-info">
-                  <strong>IT Support</strong>
-                  <small>Administrator</small>
+                  <strong id="profileDisplayName">Tamu (Umum)</strong>
+                  <small id="profileRoleLabel">Mode Lihat Saja</small>
                 </span>
               </button>
 
               <div id="profileMenu" class="profile-dropdown" role="menu" aria-label="Menu profil">
                 <div class="profile-dropdown-header">
-                  <strong>IT Support</strong>
-                  <small>Administrator · JSI Resort</small>
+                  <strong id="profileMenuName">Tamu (Umum)</strong>
+                  <small id="profileMenuRole">Mode Lihat Saja · JSI Resort</small>
                 </div>
                 <div class="profile-dropdown-status connection-status">
                   <span class="status-indicator"></span>
                   <span>Terhubung</span>
                 </div>
                 <div class="profile-dropdown-divider"></div>
+                <button type="button" id="profileLoginBtn" class="profile-dropdown-item role-umum-only" role="menuitem">
+                  <span>→</span>
+                  <span>Masuk Admin / Super Admin</span>
+                </button>
+                <button type="button" id="profileManageUsersBtn" class="profile-dropdown-item role-super-only" role="menuitem" data-goto-module="admin-users">
+                  <span>⚙</span>
+                  <span>Manajemen Akun</span>
+                </button>
+                <button type="button" id="profileChangePassBtn" class="profile-dropdown-item role-auth-only" role="menuitem">
+                  <span>🔑</span>
+                  <span>Ganti Password</span>
+                </button>
                 <button type="button" id="profileThemeToggle" class="profile-dropdown-item" role="menuitem">
                   <span class="theme-icon" id="profileThemeIcon">🌙</span>
                   <span id="profileThemeLabel">Mode Gelap</span>
+                </button>
+                <div class="profile-dropdown-divider role-auth-only"></div>
+                <button type="button" id="profileLogoutBtn" class="profile-dropdown-item profile-dropdown-danger role-auth-only" role="menuitem">
+                  <span>⎋</span>
+                  <span>Keluar</span>
                 </button>
               </div>
             </div>
@@ -176,7 +203,7 @@
           <!-- TOP BAND: WELCOME + 3 INLINE STATS -->
           <section class="ref-hero-band" aria-label="Ringkasan utama">
             <div class="ref-welcome">
-              <h1>Welcome back, IT Support!</h1>
+              <h1 id="welcomeGreeting">Dashboard Departemen IT</h1>
               <p id="welcomeDate">Ringkasan operasional IT JSI Resort</p>
             </div>
 
@@ -293,9 +320,9 @@
               <button type="button" class="module-tab active" data-tab="calendar" role="tab">Kalender</button>
               <button type="button" class="module-tab" data-tab="table" role="tab">Tabel</button>
               <button type="button" class="module-tab" data-tab="recap" role="tab">Rekap Anggota</button>
-              <button type="button" class="module-tab" data-tab="report" role="tab">Download Laporan</button>
+              <button type="button" class="module-tab role-admin-only" data-tab="report" role="tab">Download Laporan</button>
             </div>
-            <button type="button" id="manageMembersButton" class="manage-members-btn">
+            <button type="button" id="manageMembersButton" class="manage-members-btn role-super-only">
               <span>✎</span> Kelola Anggota
             </button>
           </div>
@@ -314,9 +341,13 @@
                   <option value="all">Semua Anggota</option>
                 </select>
 
-                <span class="editable-label">
+                <span class="editable-label role-admin-only">
                   <span class="editable-dot"></span>
                   Bisa diedit
+                </span>
+                <span class="readonly-label role-umum-only">
+                  <span>◉</span>
+                  Mode Lihat
                 </span>
               </div>
             </div>
@@ -462,6 +493,7 @@
 
         <?!= include('DailyActivityUI'); ?>
         <?!= include('InventoryUI'); ?>
+        <?!= include('AdminUsersUI'); ?>
 
         <!-- FOOTER -->
         <footer class="dashboard-footer">
@@ -513,6 +545,68 @@
         <div id="memberManageList" class="member-manage-list">
           <div class="empty-state">Memuat daftar anggota...</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOGIN ADMIN / SUPER ADMIN -->
+  <div id="loginModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card auth-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="loginModalTitle">Masuk Akun</h3>
+          <small>Untuk akses Admin &amp; Super Admin Departemen IT</small>
+        </div>
+        <button type="button" id="closeLoginModal" class="modal-close" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="loginForm" class="auth-form" autocomplete="on">
+          <div class="auth-field">
+            <label for="loginUsername">Username</label>
+            <input type="text" id="loginUsername" name="username" placeholder="Masukkan username" autocomplete="username" required>
+          </div>
+          <div class="auth-field">
+            <label for="loginPassword">Password</label>
+            <div class="auth-password-wrap">
+              <input type="password" id="loginPassword" name="password" placeholder="Masukkan password" autocomplete="current-password" required>
+              <button type="button" id="loginTogglePass" class="auth-pass-toggle" aria-label="Tampilkan atau sembunyikan password">Lihat</button>
+            </div>
+          </div>
+          <div id="loginModalMessage" class="modal-message" role="alert"></div>
+          <button type="submit" id="loginSubmitBtn" class="btn-primary auth-submit-btn">Masuk</button>
+          <p class="auth-hint">Tidak punya akun? Mode <strong>Umum</strong> tetap bisa melihat seluruh data di layar tanpa login.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GANTI PASSWORD -->
+  <div id="changePassModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="changePassModalTitle">
+    <div class="modal-card auth-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="changePassModalTitle">Ganti Password</h3>
+          <small>Perbarui password akun yang sedang aktif</small>
+        </div>
+        <button type="button" id="closeChangePassModal" class="modal-close" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="changePassForm" class="auth-form" autocomplete="off">
+          <div class="auth-field">
+            <label for="cpOldPass">Password Lama</label>
+            <input type="password" id="cpOldPass" required>
+          </div>
+          <div class="auth-field">
+            <label for="cpNewPass">Password Baru (min. 6 karakter)</label>
+            <input type="password" id="cpNewPass" minlength="6" required>
+          </div>
+          <div class="auth-field">
+            <label for="cpConfirmPass">Ulangi Password Baru</label>
+            <input type="password" id="cpConfirmPass" minlength="6" required>
+          </div>
+          <div id="changePassMessage" class="modal-message" role="alert"></div>
+          <button type="submit" id="changePassSubmitBtn" class="btn-primary auth-submit-btn">Simpan Password</button>
+        </form>
       </div>
     </div>
   </div>

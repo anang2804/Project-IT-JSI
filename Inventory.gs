@@ -461,9 +461,10 @@ function invBuildRow(payload, existing) {
   };
 }
 
-function addInventoryItem(payload) {
+function addInventoryItem(payload, sessionToken) {
   const lock = LockService.getScriptLock();
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     lock.waitLock(10000);
     const p = payload || {};
     const sheet = getInventorySheet();
@@ -495,21 +496,24 @@ function addInventoryItem(payload) {
     sheet.getRange(targetRow, 1, 1, INV_CONFIG.TOTAL_COLS).setValues([row]);
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'ADD_INVENTORY', itemId, item.name + ' (' + item.quantity + ' unit)');
+
     return {
       success: true,
       message: 'Barang berhasil ditambahkan (' + itemId + ').',
       item: invParseRow(row, targetRow)
     };
   } catch (error) {
-    return { success: false, message: error.message };
+    return authErrorResponse_(error);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
 }
 
-function updateInventoryItem(payload) {
+function updateInventoryItem(payload, sessionToken) {
   const lock = LockService.getScriptLock();
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     lock.waitLock(10000);
     const p = payload || {};
     const itemId = String(p.itemId || '').trim();
@@ -546,21 +550,24 @@ function updateInventoryItem(payload) {
     sheet.getRange(rowNumber, 1, 1, INV_CONFIG.TOTAL_COLS).setValues([row]);
     SpreadsheetApp.flush();
 
+    authLog_(actor, 'UPDATE_INVENTORY', itemId, item.name + ' (' + item.quantity + ' unit)');
+
     return {
       success: true,
       message: 'Barang ' + itemId + ' berhasil diperbarui.',
       item: invParseRow(row, rowNumber)
     };
   } catch (error) {
-    return { success: false, message: error.message };
+    return authErrorResponse_(error);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
 }
 
-function deleteInventoryItem(itemId) {
+function deleteInventoryItem(itemId, sessionToken) {
   const lock = LockService.getScriptLock();
   try {
+    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
     lock.waitLock(10000);
     const id = String(itemId || '').trim();
     if (!id) throw new Error('ID barang tidak valid.');
@@ -571,9 +578,10 @@ function deleteInventoryItem(itemId) {
 
     sheet.deleteRow(rowNumber);
     SpreadsheetApp.flush();
+    authLog_(actor, 'DELETE_INVENTORY', id, 'Menghapus barang inventaris.');
     return { success: true, message: 'Barang ' + id + ' berhasil dihapus.' };
   } catch (error) {
-    return { success: false, message: error.message };
+    return authErrorResponse_(error);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
