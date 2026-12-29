@@ -2425,11 +2425,147 @@ html[data-theme="dark"] .ref-card {
   }
 
   /* Recap, Reports, Modals, Footer */
-  .recap-total, .report-actions { grid-template-columns: 1fr; }
-  .manage-members-btn { width: 100%; justify-content: center; }
-  .member-manage-row { flex-wrap: wrap; }
-  .member-name-input { min-width: calc(100% - 40px); }
+  .module-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 8px;
+  }
+  .module-tabs-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .module-tab {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-subtle);
+  }
+  .module-tab.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .manage-members-btn {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .section-heading-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .calendar-member-filter {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+  }
+
+  .month-stack { gap: 14px; }
+  .month-stack-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    gap: 8px;
+  }
+  .month-stack-title {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .month-stack-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .month-stat-pill {
+    text-align: center;
+    padding: 5px 6px;
+  }
+
+  .calendar-grid-wrapper,
+  .schedule-table-wrapper,
+  .table-wrapper {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .legend-wrapper {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+  .legend {
+    gap: 8px 12px;
+  }
+
+  .recap-table th,
+  .recap-table td {
+    padding: 10px 9px;
+    font-size: 11.5px;
+  }
+  .recap-total {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .recap-total-item {
+    padding: 12px 8px;
+    text-align: center;
+    align-items: center;
+    gap: 4px;
+  }
+  .recap-total-item span { font-size: 10.5px; line-height: 1.2; }
+  .recap-total-item strong { font-size: 20px; }
+
+  .report-info {
+    padding: 14px;
+    gap: 12px;
+  }
+  .report-info-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  .report-actions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .download-button {
+    min-height: 64px;
+    padding: 12px 16px;
+  }
+
+  .modal-card { max-height: 90vh; border-radius: 14px; }
+  .modal-header { padding: 14px 16px; }
+  .modal-body { padding: 14px 16px; }
+  .add-member-form { flex-direction: column; }
+  .add-member-form .btn-primary { width: 100%; min-height: 40px; }
+  .member-manage-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+  }
+  .member-name-input {
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+  }
+  .member-manage-row .btn-small {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 36px;
+  }
+
   .dashboard-footer { flex-direction: column; align-items: flex-start; }
+  .footer-right { width: 100%; justify-content: space-between; }
 }
 
 /* =========================================
