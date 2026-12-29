@@ -597,7 +597,7 @@ function tgHandleCallback(query) {
         reply_markup: { inline_keyboard: [[{ text: '⬅️ Menu Utama', callback_data: 'nav:home' }]] }
       });
     }
-    const sched = getSchedule(tgCurrentMonthKey());
+    const sched = getScheduleInternal_(tgCurrentMonthKey());
     if (!sched.success || !sched.team || sched.team.length === 0) {
       return tgEditOrSend(chatId, messageId, '❌ Gagal memuat anggota: ' + tgEsc(sched.message || 'kosong'), {
         reply_markup: { inline_keyboard: [[{ text: '⬅️ Kembali', callback_data: 'nav:daily' }]] }
@@ -730,7 +730,7 @@ function tgHandleCallback(query) {
 
   if (data.startsWith('rekapm:')) {
     const monthKey = data.slice('rekapm:'.length);
-    const sched = getSchedule(monthKey);
+    const sched = getScheduleInternal_(monthKey);
     if (!sched.success) {
       return tgEditOrSend(chatId, messageId, '❌ Gagal: ' + tgEsc(sched.message), {
         reply_markup: { inline_keyboard: [[{ text: '⬅️ Kembali', callback_data: 'nav:jadwal' }]] }
@@ -748,7 +748,7 @@ function tgHandleCallback(query) {
         reply_markup: { inline_keyboard: [[{ text: '⬅️ Kembali', callback_data: 'nav:jadwal' }]] }
       });
     }
-    const sched = getSchedule(tgCurrentMonthKey());
+    const sched = getScheduleInternal_(tgCurrentMonthKey());
     if (!sched.success || !sched.team || sched.team.length === 0) {
       return tgEditOrSend(chatId, messageId, '❌ Gagal memuat anggota: ' + tgEsc(sched.message || 'kosong'), {
         reply_markup: { inline_keyboard: [[{ text: '⬅️ Kembali', callback_data: 'nav:jadwal' }]] }
@@ -795,7 +795,7 @@ function tgHandleCallback(query) {
     if (session.mode === 'cek') {
       const memberName = session.memberName;
       tgClearSession(sk);
-      const sched = getSchedule(monthKey);
+      const sched = getScheduleInternal_(monthKey);
       if (!sched.success) {
         return tgEditOrSend(chatId, messageId, '❌ Gagal: ' + tgEsc(sched.message), {
           reply_markup: { inline_keyboard: [[{ text: '⬅️ Menu Jadwal', callback_data: 'nav:jadwal' }]] }
@@ -865,7 +865,7 @@ function tgHandleCallback(query) {
 
     try {
       const monthKey = resolveMonthKey(p.month);
-      const sched = getSchedule(monthKey);
+      const sched = getScheduleInternal_(monthKey);
       if (!sched.success) throw new Error(sched.message);
 
       const member = findMemberByName(sched, p.name);
@@ -981,7 +981,7 @@ function tgHandleMessage(msg) {
   const rekapMatch = text.match(/^\/rekap(?:\s+(\d{4}-\d{2}))?$/i);
   if (rekapMatch) {
     const monthKey = rekapMatch[1] || tgCurrentMonthKey();
-    const sched = getSchedule(monthKey);
+    const sched = getScheduleInternal_(monthKey);
     if (!sched.success) return tgSendMsg(chatId, '❌ Gagal: ' + tgEsc(sched.message), threadOpt);
     return tgSendMsg(chatId, tgFormatTeamRecap(sched), threadOpt);
   }
@@ -992,7 +992,7 @@ function tgHandleMessage(msg) {
     const name = cekMatch[1].trim();
     const monthKey = cekMatch[2] || tgCurrentMonthKey();
     try {
-      const sched = getSchedule(monthKey);
+      const sched = getScheduleInternal_(monthKey);
       if (!sched.success) throw new Error(sched.message);
       const member = findMemberByName(sched, name);
       return tgSendMsg(chatId, tgFormatMemberRecap(sched.monthName, member), threadOpt);

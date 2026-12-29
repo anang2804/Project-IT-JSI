@@ -135,8 +135,8 @@
       </div>
 
       <div class="da-export-actions">
-        <button type="button" id="daExportPdfBtn" class="da-button da-button-secondary role-admin-only">Unduh PDF</button>
-        <button type="button" id="daExportExcelBtn" class="da-button da-button-secondary role-admin-only">Unduh Excel</button>
+        <button type="button" id="daExportPdfBtn" class="da-button da-button-secondary role-super-only">Unduh PDF</button>
+        <button type="button" id="daExportExcelBtn" class="da-button da-button-secondary role-super-only">Unduh Excel</button>
         <button type="button" id="daRefreshBtn" class="da-button da-button-secondary">Refresh data</button>
       </div>
     </div>
@@ -1055,9 +1055,9 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
   }
 
   function daExport(type) {
-    if (!window.ITAuth || !window.ITAuth.canEdit()) {
-      daFeedback('Fitur unduh laporan khusus Admin & Super Admin.', true);
-      if (window.ITAuth) window.ITAuth.openLoginModal();
+    if (!window.ITAuth || !window.ITAuth.isSuperAdmin()) {
+      daFeedback('Fitur unduh laporan Daily Activity khusus Super Admin.', true);
+      if (window.ITAuth && !window.ITAuth.canEdit()) window.ITAuth.openLoginModal();
       return;
     }
     const token = window.ITAuth.getToken();

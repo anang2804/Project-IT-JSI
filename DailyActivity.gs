@@ -174,7 +174,7 @@ function daGetTeamMembers() {
     if (typeof getTeamMemberNames === 'function') {
       return getTeamMemberNames(monthKey);
     }
-    const res = getSchedule(monthKey);
+    const res = getScheduleInternal_(monthKey);
     if (res && res.success && Array.isArray(res.team)) {
       return res.team.map(m => m.name);
     }
@@ -603,7 +603,7 @@ function daFormatDateDisplay(dateStr) {
 
 function exportDailyActivityPDF(filters, sessionToken) {
   try {
-    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     const res = getDailyActivities(filters);
     if (!res.success) throw new Error(res.message);
 
@@ -711,7 +711,7 @@ function exportDailyActivityPDF(filters, sessionToken) {
 function exportDailyActivityExcel(filters, sessionToken) {
   let tempSs = null;
   try {
-    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     const res = getDailyActivities(filters);
     if (!res.success) throw new Error(res.message);
 

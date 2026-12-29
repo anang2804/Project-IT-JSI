@@ -359,7 +359,16 @@ function getTeamMemberNames(monthKey) {
   }
 }
 
-function getSchedule(monthKey) {
+function getSchedule(monthKey, sessionToken) {
+  try {
+    requireAuth_(sessionToken, ['super_admin']);
+    return getScheduleInternal_(monthKey);
+  } catch (error) {
+    return authErrorResponse_(error);
+  }
+}
+
+function getScheduleInternal_(monthKey) {
   try {
     const sheet = getMonthSheet(monthKey);
     const headerRow = findHeaderRow(sheet, monthKey);
@@ -476,14 +485,15 @@ function getSchedule(monthKey) {
    MENGAMBIL SEMUA BULAN (DES 2026 - MEI 2027)
 ========================================= */
 
-function getAllSchedules() {
+function getAllSchedules(sessionToken) {
   try {
+    requireAuth_(sessionToken, ['super_admin']);
     const keys = Object.keys(CONFIG.MONTHS || {});
     const months = [];
 
     for (let i = 0; i < keys.length; i++) {
       const monthKey = keys[i];
-      const res = getSchedule(monthKey);
+      const res = getScheduleInternal_(monthKey);
       if (res && res.success) {
         months.push(res);
       }
@@ -500,9 +510,81 @@ function getAllSchedules() {
       updatedAt: Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd/MM/yyyy HH:mm:ss')
     };
   } catch (error) {
+    return authErrorResponse_(error);
+  }
+}
+
+
+/* =========================================
+   DATA RINGKAS: IT ON DUTY HARI INI (PUBLIK)
+   Hanya mengembalikan nama yang berstatus ON hari ini.
+========================================= */
+
+function getTodayOnDuty() {
+  try {
+    const todayIso = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+    const monthKey = todayIso.slice(0, 7);
+
+    if (!CONFIG.MONTHS || !Object.prototype.hasOwnProperty.call(CONFIG.MONTHS, monthKey)) {
+      return {
+        success: true,
+        available: false,
+        date: todayIso,
+        dayLabel: todayIso,
+        onDuty: [],
+        count: 0,
+        message: 'Jadwal bulan ini belum tersedia.',
+        updatedAt: Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd/MM/yyyy HH:mm:ss')
+      };
+    }
+
+    const sched = getScheduleInternal_(monthKey);
+    if (!sched || !sched.success) {
+      return {
+        success: false,
+        message: (sched && sched.message) || 'Gagal memuat jadwal hari ini.'
+      };
+    }
+
+    const cal = Array.isArray(sched.calendar) ? sched.calendar : [];
+    const dayIdx = cal.findIndex(function (d) { return String(d.date || '') === todayIso; });
+    if (dayIdx === -1) {
+      return {
+        success: true,
+        available: false,
+        date: todayIso,
+        dayLabel: todayIso,
+        onDuty: [],
+        count: 0,
+        message: 'Tanggal hari ini belum tersedia di jadwal.',
+        updatedAt: sched.updatedAt
+      };
+    }
+
+    const dayInfo = cal[dayIdx];
+    const team = Array.isArray(sched.team) ? sched.team : [];
+    const onDuty = [];
+    for (let i = 0; i < team.length; i++) {
+      const m = team[i];
+      const st = normalizeStatus(m.shifts && m.shifts[dayIdx] ? m.shifts[dayIdx] : '');
+      if (st === 'ON' && m.name) {
+        onDuty.push(String(m.name).trim());
+      }
+    }
+
+    return {
+      success: true,
+      available: true,
+      date: todayIso,
+      dayLabel: (dayInfo.dayName || '') + ', ' + dayInfo.day + ' ' + (sched.monthName || ''),
+      onDuty: onDuty,
+      count: onDuty.length,
+      updatedAt: sched.updatedAt
+    };
+  } catch (error) {
     return {
       success: false,
-      message: error.message
+      message: error && error.message ? error.message : 'Gagal memuat daftar IT bertugas hari ini.'
     };
   }
 }
@@ -512,8 +594,13 @@ function getAllSchedules() {
    DATA JADWAL TIM
 ========================================= */
 
-function getTeamSchedule(monthKey) {
-  const result = getSchedule(monthKey);
+function getTeamSchedule(monthKey, sessionToken) {
+  try {
+    requireAuth_(sessionToken, ['super_admin']);
+  } catch (error) {
+    return authErrorResponse_(error);
+  }
+  const result = getScheduleInternal_(monthKey);
 
   if (!result.success) return result;
 
@@ -534,8 +621,13 @@ function getTeamSchedule(monthKey) {
    DATA REKAP ANGGOTA
 ========================================= */
 
-function getMemberRecap(monthKey) {
-  const result = getSchedule(monthKey);
+function getMemberRecap(monthKey, sessionToken) {
+  try {
+    requireAuth_(sessionToken, ['super_admin']);
+  } catch (error) {
+    return authErrorResponse_(error);
+  }
+  const result = getScheduleInternal_(monthKey);
 
   if (!result.success) return result;
 
@@ -813,7 +905,7 @@ function addMember(name, monthKey, sessionToken) {
     return {
       success: true,
       message: 'Anggota "' + cleanName + '" berhasil ditambahkan.',
-      schedule: getSchedule(monthKey)
+      schedule: getScheduleInternal_(monthKey)
     };
 
   } catch (error) {
@@ -862,7 +954,7 @@ function renameMember(rowNumber, newName, monthKey, sessionToken) {
     return {
       success: true,
       message: 'Nama anggota berhasil diubah menjadi "' + cleanName + '".',
-      schedule: getSchedule(monthKey)
+      schedule: getScheduleInternal_(monthKey)
     };
 
   } catch (error) {
@@ -916,7 +1008,7 @@ function removeMember(rowNumber, monthKey, sessionToken) {
     return {
       success: true,
       message: 'Anggota "' + removedName + '" berhasil dihapus dari ' + CONFIG.MONTHS[monthKey] + '.',
-      schedule: getSchedule(monthKey)
+      schedule: getScheduleInternal_(monthKey)
     };
 
   } catch (error) {
@@ -935,7 +1027,7 @@ function removeMember(rowNumber, monthKey, sessionToken) {
 ========================================= */
 
 function getReportData(monthKey) {
-  const result = getSchedule(monthKey);
+  const result = getScheduleInternal_(monthKey);
 
   if (!result.success) {
     throw new Error(result.message);
@@ -1791,8 +1883,8 @@ function testConnection() {
 
 function testScheduleData() {
   return {
-    desember: getSchedule('2026-12'),
-    januari: getSchedule('2027-01')
+    desember: getScheduleInternal_('2026-12'),
+    januari: getScheduleInternal_('2027-01')
   };
 }
 
@@ -1802,8 +1894,8 @@ function testScheduleData() {
 ========================================= */
 
 function testTeamSummary() {
-  const desember = getSchedule('2026-12');
-  const januari = getSchedule('2027-01');
+  const desember = getScheduleInternal_('2026-12');
+  const januari = getScheduleInternal_('2027-01');
 
   return {
     desember: desember.success ? {
@@ -1826,8 +1918,8 @@ function testTeamSummary() {
 ========================================= */
 
 function testCalendar() {
-  const desember = getSchedule('2026-12');
-  const januari = getSchedule('2027-01');
+  const desember = getScheduleInternal_('2026-12');
+  const januari = getScheduleInternal_('2027-01');
 
   return {
     desember: desember.success
@@ -1954,7 +2046,7 @@ function doPost(e) {
 
     if (action === 'getMembers') {
       const monthKey = resolveMonthKey(body.month);
-      const data = getSchedule(monthKey);
+      const data = getScheduleInternal_(monthKey);
       if (!data.success) return jsonResponse(data);
 
       return jsonResponse({
@@ -1968,7 +2060,7 @@ function doPost(e) {
 
     if (action === 'getSchedule') {
       const monthKey = resolveMonthKey(body.month);
-      const data = getSchedule(monthKey);
+      const data = getScheduleInternal_(monthKey);
       if (!data.success) return jsonResponse(data);
 
       if (body.name) {
@@ -1992,7 +2084,7 @@ function doPost(e) {
 
     if (action === 'updateShift') {
       const monthKey = resolveMonthKey(body.month);
-      const data = getSchedule(monthKey);
+      const data = getScheduleInternal_(monthKey);
       if (!data.success) return jsonResponse(data);
 
       const member = findMemberByName(data, body.name);

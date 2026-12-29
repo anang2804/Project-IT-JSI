@@ -38,7 +38,7 @@
           <span>Dashboard</span>
         </a>
 
-        <a href="#schedule-recap" class="menu-item" data-module="schedule-recap">
+        <a href="#schedule-recap" class="menu-item role-super-only" data-module="schedule-recap">
           <span class="menu-icon">▤</span>
           <span>Jadwal &amp; Rekap</span>
         </a>
@@ -277,8 +277,8 @@
             <div class="ref-row-bottom">
               <section class="ref-card" aria-labelledby="dashboardScheduleTitle">
                 <div class="ref-card-head">
-                  <h2 id="dashboardScheduleTitle">Jadwal Tim</h2>
-                  <div class="ref-agenda-controls">
+                  <h2 id="dashboardScheduleTitle">IT On Duty Hari Ini</h2>
+                  <div class="ref-agenda-controls role-super-only">
                     <select id="agendaMonthSelect" class="ref-select" aria-label="Pilih bulan jadwal">
                       <option value="2026-12">Desember 2026</option>
                       <option value="2027-01">Januari 2027</option>
@@ -313,8 +313,8 @@
 
         </div>
 
-        <!-- MODULE: JADWAL & REKAP -->
-        <div class="module-panel" id="moduleScheduleRecap" data-module-panel="schedule-recap">
+        <!-- MODULE: JADWAL & REKAP (SUPER ADMIN ONLY) -->
+        <div class="module-panel role-super-only" id="moduleScheduleRecap" data-module-panel="schedule-recap">
           <div class="module-tabs" role="tablist" aria-label="Tab Jadwal dan Rekap">
             <div class="module-tabs-group">
               <button type="button" class="module-tab active" data-tab="calendar" role="tab">Kalender</button>

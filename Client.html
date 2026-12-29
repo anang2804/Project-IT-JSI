@@ -129,6 +129,18 @@
     setText('profileMenuName', displayName);
     setText('profileMenuRole', roleLabel + ' · JSI Resort');
     setText('welcomeGreeting', isAuth ? ('Selamat datang, ' + displayName + '!') : 'Dashboard Departemen IT');
+    setText('dashboardScheduleTitle', isSuperAdminRole() ? 'Jadwal Tim' : 'IT On Duty Hari Ini');
+
+    // Clear cached schedule data if not Super Admin
+    if (!isSuperAdminRole()) {
+      currentData = null;
+      allMonthsData = null;
+      agendaMonthData = null;
+      const sc = $('scheduleContainer');
+      if (sc) sc.innerHTML = '<div class="empty-state">Jadwal lengkap khusus Super Admin (Tim IT).</div>';
+      const rb = $('recapBody');
+      if (rb) rb.innerHTML = '<tr><td colspan="8" class="empty-state">Rekap anggota khusus Super Admin (Tim IT).</td></tr>';
+    }
 
     // Enable / disable schedule shift dropdowns live (Super Admin only)
     document.querySelectorAll('.shift-select').forEach(function (sel) {
@@ -138,7 +150,7 @@
     });
 
     // Leave restricted modules/tabs if downgraded
-    if (!isSuperAdminRole() && currentModule === 'admin-users') {
+    if (!isSuperAdminRole() && (currentModule === 'admin-users' || currentModule === 'schedule-recap')) {
       switchModule('dashboard');
     }
     if (!isSuperAdminRole() && currentModule === 'schedule-recap' && currentTab === 'report') {
@@ -235,6 +247,7 @@
           authSessionToken = savedToken;
           authUser = res.user;
           applyAuthUi();
+          if (currentModule === 'dashboard') loadAgendaMonth(agendaMonthKey);
         } else {
           setStoredToken('');
           authUser = null;
@@ -281,6 +294,7 @@
         applyAuthUi();
         closeLoginModal();
         showMessage(res.message || 'Berhasil masuk.', 'success');
+        if (currentModule === 'dashboard') loadAgendaMonth(agendaMonthKey);
       })
       .withFailureHandler(function (err) {
         if (btn) {
@@ -299,6 +313,7 @@
     setStoredToken('');
     applyAuthUi();
     showMessage('Anda telah keluar. Saat ini menggunakan Mode Umum (Lihat Saja).', 'info');
+    if (currentModule === 'dashboard') loadTodayOnDuty();
     if (oldToken) {
       google.script.run.logoutUser(oldToken);
     }
@@ -589,8 +604,16 @@
           currentData = null;
           allMonthsData = null;
           loadDashboardSummaries();
-        } else {
+        } else if (currentModule === 'schedule-recap' && isSuperAdminRole()) {
           loadSchedule(currentMonth);
+        } else if (currentModule === 'daily-activity') {
+          const btn = $('daRefreshBtn');
+          if (btn) btn.click();
+        } else if (currentModule === 'inventory') {
+          const btn = $('invRefreshBtn');
+          if (btn) btn.click();
+        } else if (currentModule === 'admin-users' && window.ITAdminUsers) {
+          window.ITAdminUsers.refresh();
         }
       });
     }
@@ -638,6 +661,9 @@
         const targetModule = this.dataset.gotoModule;
         const targetTab = this.dataset.gotoTab;
         if (!targetModule) return;
+        if ((targetModule === 'schedule-recap' || targetModule === 'admin-users') && !isSuperAdminRole()) {
+          return;
+        }
         switchModule(targetModule, targetTab);
       });
     });
@@ -659,7 +685,7 @@
 
   function switchModule(moduleName, optionalTab) {
     let target = moduleName || 'dashboard';
-    if (target === 'admin-users' && !isSuperAdminRole()) {
+    if ((target === 'admin-users' || target === 'schedule-recap') && !isSuperAdminRole()) {
       target = 'dashboard';
     }
     currentModule = target;
@@ -707,11 +733,15 @@
     if (currentModule === 'dashboard') {
       updateWelcomeDate();
       refreshLucideIcons();
-      const dashSource = (agendaMonthData && agendaMonthData.month === agendaMonthKey)
-        ? agendaMonthData
-        : currentData;
-      if (dashSource) renderDashboardSchedule(dashSource);
-      else renderDashboardLoading('dashboardScheduleContent', 'Memuat jadwal tim...');
+      if (isSuperAdminRole()) {
+        const dashSource = (agendaMonthData && agendaMonthData.month === agendaMonthKey)
+          ? agendaMonthData
+          : currentData;
+        if (dashSource) renderDashboardSchedule(dashSource);
+        else renderDashboardLoading('dashboardScheduleContent', 'Memuat jadwal tim...');
+      } else {
+        renderDashboardLoading('dashboardScheduleContent', 'Memuat IT On Duty hari ini...');
+      }
       loadDashboardSummaries();
     }
 
@@ -906,6 +936,11 @@
   }
 
   function loadSchedule(monthKey) {
+    if (!isSuperAdminRole()) {
+      isLoading = false;
+      setLoadingState(false);
+      return;
+    }
     const reqId = ++scheduleRequestId;
     clearTimeout(scheduleTimeoutTimer);
 
@@ -938,6 +973,7 @@
         setLoadingState(false);
 
         if (!result || !result.success) {
+          if (handleAuthError(result)) return;
           if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
             renderDashboardError(
               'dashboardScheduleContent',
@@ -1004,9 +1040,9 @@
       });
 
     if (monthKey === 'all') {
-      runner.getAllSchedules();
+      runner.getAllSchedules(authSessionToken);
     } else {
-      runner.getSchedule(monthKey);
+      runner.getSchedule(monthKey, authSessionToken);
     }
   }
 
@@ -1041,6 +1077,10 @@
   }
 
   function loadAgendaMonth(monthKey) {
+    if (!isSuperAdminRole()) {
+      loadTodayOnDuty();
+      return;
+    }
     renderDashboardLoading('dashboardScheduleContent', 'Memuat jadwal tim...');
 
     // Reuse cached month if already available
@@ -1061,6 +1101,10 @@
     google.script.run
       .withSuccessHandler(function (result) {
         if (!result || !result.success) {
+          if (handleAuthError(result)) {
+            loadTodayOnDuty();
+            return;
+          }
           renderDashboardError(
             'dashboardScheduleContent',
             'schedule',
@@ -1083,13 +1127,72 @@
           error && error.message ? error.message : 'Terjadi kesalahan saat mengambil data.'
         );
       })
-      .getSchedule(monthKey);
+      .getSchedule(monthKey, authSessionToken);
+  }
+
+  function loadTodayOnDuty() {
+    renderDashboardLoading('dashboardScheduleContent', 'Memuat IT On Duty hari ini...');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success) {
+          renderDashboardError(
+            'dashboardScheduleContent',
+            'schedule',
+            'IT On Duty',
+            res && res.message ? res.message : 'Gagal memuat daftar IT bertugas hari ini.'
+          );
+          return;
+        }
+        renderTodayOnDuty(res);
+      })
+      .withFailureHandler(function (err) {
+        renderDashboardError(
+          'dashboardScheduleContent',
+          'schedule',
+          'IT On Duty',
+          err && err.message ? err.message : 'Terjadi kesalahan saat mengambil data.'
+        );
+      })
+      .getTodayOnDuty();
+  }
+
+  function renderTodayOnDuty(res) {
+    setText('kpiOnToday', res.available ? res.count : '—');
+    if (res.updatedAt) {
+      setText('lastUpdated', 'Update: ' + res.updatedAt);
+    }
+
+    if (!res.available) {
+      renderDashboardEmpty('dashboardScheduleContent', res.message || 'Jadwal hari ini belum tersedia.');
+      return;
+    }
+
+    const names = Array.isArray(res.onDuty) ? res.onDuty : [];
+    const pills = names.length
+      ? names.map(function (name) {
+          return '<span class="ref-onduty-pill"><span class="ref-onduty-dot"></span>' + escapeHtml(name) + '</span>';
+        }).join('')
+      : '<p class="ref-state">Tidak ada jadwal IT berstatus ON hari ini.</p>';
+
+    renderDashboardContent('dashboardScheduleContent', `
+      <div class="ref-onduty-wrap">
+        <div class="ref-onduty-meta">
+          <span class="ref-onduty-date">${escapeHtml(res.dayLabel || res.date || '')}</span>
+          <span class="ref-onduty-count">${names.length} bertugas</span>
+        </div>
+        <div class="ref-onduty-list">${pills}</div>
+        <p class="ref-onduty-note">Menampilkan personel IT berstatus ON hari ini. Jadwal &amp; rekap lengkap hanya untuk Super Admin (Tim IT).</p>
+      </div>
+    `);
   }
 
   function loadDashboardSummaries() {
     loadDashboardActivitySummary();
     loadDashboardInventorySummary();
-    if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
+    if (!isSuperAdminRole()) {
+      loadTodayOnDuty();
+    } else if (!agendaMonthData || agendaMonthData.month !== agendaMonthKey) {
       loadAgendaMonth(agendaMonthKey);
     }
   }

@@ -4,12 +4,13 @@
 
    Catatan:
    - Role web app:
-     * umum (tanpa login): hanya lihat di layar (read-only)
-     * admin: hanya kelola Inventaris IT & Daily Activity
-              (termasuk hapus & export Daily Activity);
-              menu lain hanya lihat saja (read-only)
-     * super_admin: akses penuh (termasuk edit jadwal, export laporan jadwal,
-                    kelola anggota tim, kelola akun login, dan audit log)
+     * umum (tanpa login): hanya lihat di layar (IT On Duty hari ini,
+              Daily Activity, Inventaris IT)
+     * admin (lintas departemen): lihat IT On Duty hari ini, kelola
+              Inventaris IT & Daily Activity (tambah, edit, hapus);
+              tidak bisa lihat Jadwal & Rekap IT atau export laporan
+     * super_admin (Tim IT): akses penuh (Jadwal & Rekap lengkap, edit jadwal,
+              export laporan, kelola anggota tim, akun login, dan audit log)
    - Jalankan setupInitialSuperAdmin() satu kali di editor
      Apps Script untuk membuat akun Super Admin pertama.
      (Opsional: set INIT_ADMIN_USERNAME, INIT_ADMIN_PASSWORD,
