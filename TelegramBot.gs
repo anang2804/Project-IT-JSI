@@ -671,7 +671,7 @@ function tgHandleCallback(query) {
 
     const res = addDailyActivity({
       pic: session.pic,
-      shift: 'ON',
+      shift: 'Morning',
       type: 'Troubleshooting',
       category: session.category,
       location: session.location || '-',

@@ -14,7 +14,7 @@ const DA_CONFIG = {
   DOCS_FOLDER_ID: '1oqBbcmwc6iwn2YthcvS3rVtYraYzqvvq',
   MAX_UPLOAD_BYTES: 8 * 1024 * 1024, // 8 MB
 
-  SHIFTS: ['ON', 'SB', 'NS', 'OFF', '1'],
+  SHIFTS: ['Morning', 'Middle', 'Night'],
 
   TYPES: [
     'Troubleshooting',
@@ -438,7 +438,7 @@ function addDailyActivity(payload) {
       dateStr,
       timeStr,
       pic,
-      String(p.shift || 'ON').trim(),
+      String(p.shift || 'Morning').trim(),
       String(p.type || 'Troubleshooting').trim(),
       String(p.category || 'Lainnya').trim(),
       String(p.location || '-').trim(),
