@@ -2583,7 +2583,8 @@ html[data-role="admin"] .role-super-only {
   display: none !important;
 }
 
-html[data-role="super_admin"] .role-umum-only {
+html[data-role="super_admin"] .role-umum-only,
+html[data-role="super_admin"] .role-readonly-schedule {
   display: none !important;
 }
 
@@ -2693,7 +2694,8 @@ html[data-role="super_admin"] .role-umum-only {
 }
 
 /* Read-only shift select look */
-html[data-role="umum"] .shift-select:disabled {
+html[data-role="umum"] .shift-select:disabled,
+html[data-role="admin"] .shift-select:disabled {
   opacity: 0.92;
   cursor: default;
   appearance: none;

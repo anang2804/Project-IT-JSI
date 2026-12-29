@@ -5,10 +5,11 @@
    Catatan:
    - Role web app:
      * umum (tanpa login): hanya lihat di layar (read-only)
-     * admin: kelola jadwal, daily activity (termasuk hapus),
-              inventaris (termasuk hapus), export PDF/Excel
-     * super_admin: semua hak admin + kelola anggota tim,
-                    kelola akun login, dan lihat audit log
+     * admin: hanya kelola Inventaris IT & Daily Activity
+              (termasuk hapus & export Daily Activity);
+              menu lain hanya lihat saja (read-only)
+     * super_admin: akses penuh (termasuk edit jadwal, export laporan jadwal,
+                    kelola anggota tim, kelola akun login, dan audit log)
    - Jalankan setupInitialSuperAdmin() satu kali di editor
      Apps Script untuk membuat akun Super Admin pertama.
      (Opsional: set INIT_ADMIN_USERNAME, INIT_ADMIN_PASSWORD,

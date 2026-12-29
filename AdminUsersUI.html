@@ -162,7 +162,10 @@
         </div>
         <div class="auth-field">
           <label for="auEditNewPassword">Reset Password (kosongkan jika tidak diubah)</label>
-          <input type="password" id="auEditNewPassword" minlength="6" placeholder="Biarkan kosong jika tetap">
+          <div class="auth-password-wrap">
+            <input type="password" id="auEditNewPassword" minlength="6" placeholder="Biarkan kosong jika tetap">
+            <button type="button" id="auEditTogglePass" class="auth-pass-toggle" aria-label="Tampilkan atau sembunyikan password" aria-pressed="false">Lihat</button>
+          </div>
         </div>
         <div id="auEditMessage" class="modal-message" role="alert"></div>
         <button type="submit" id="auEditSubmitBtn" class="btn-primary auth-submit-btn">Simpan Perubahan</button>
@@ -345,7 +348,16 @@
     auEl('auEditFullName').value = user.fullName;
     auEl('auEditRole').value = user.role;
     auEl('auEditActive').value = user.active ? 'true' : 'false';
-    auEl('auEditNewPassword').value = '';
+    const passInput = auEl('auEditNewPassword');
+    const toggleBtn = auEl('auEditTogglePass');
+    if (passInput) {
+      passInput.value = '';
+      passInput.type = 'password';
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = 'Lihat';
+      toggleBtn.setAttribute('aria-pressed', 'false');
+    }
     auEditMsg('', false);
     auEl('auEditModal').classList.add('show');
     auEl('auEditFullName').focus();
@@ -442,6 +454,17 @@
       });
     }
     if (auEl('auEditForm')) auEl('auEditForm').addEventListener('submit', handleEditUser);
+    if (auEl('auEditTogglePass')) {
+      auEl('auEditTogglePass').addEventListener('click', () => {
+        const inp = auEl('auEditNewPassword');
+        const btn = auEl('auEditTogglePass');
+        if (!inp || !btn) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Tutup' : 'Lihat';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      });
+    }
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') closeEditModal();
     });

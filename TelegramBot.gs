@@ -338,7 +338,7 @@ function tgDaFormatList(title, items) {
   const maxShow = 12;
   const lines = items.slice(0, maxShow).map(function (it, i) {
     const icon = it.status === 'Selesai' ? '✅' : (it.status === 'Proses' ? '⏳' : '🔴');
-    return (i + 1) + '. ' + icon + ' <b>' + tgEsc(it.pic) + '</b> (' + tgEsc(it.date) + ' ' + tgEsc(it.time || '') + ')\n' +
+    return (i + 1) + '. ' + icon + ' <b>' + tgEsc(it.pic) + '</b> (' + tgEsc(it.date) + (it.id ? ' · ' + tgEsc(it.id) : '') + ')\n' +
       '   [' + tgEsc(it.category) + ' · ' + tgEsc(it.location || '-') + ']\n' +
       '   ' + tgEsc(it.activity) +
       (it.notes ? '\n   <i>Catatan: ' + tgEsc(it.notes) + '</i>' : '') +
@@ -353,9 +353,9 @@ function tgDaCategories() {
     return DA_CONFIG.CATEGORIES;
   }
   return [
-    'WiFi / Jaringan', 'PMS / Sistem Hotel', 'POS & Printer',
-    'CCTV & Keamanan', 'PC / Laptop / Email', 'Telepon / IPTV',
-    'Server / Backup', 'Event / Meeting', 'Lainnya'
+    'WiFi / Jaringan', 'PMS / Sistem Hotel', 'POS', 'Printer',
+    'CCTV', 'Firewall', 'PC / Laptop / Email', 'Telepon', 'IPTV',
+    'Server / Backup', 'Infrastruktur', 'Event / Meeting', 'Lainnya'
   ];
 }
 
@@ -631,7 +631,7 @@ function tgHandleCallback(query) {
     return tgEditOrSend(
       chatId,
       messageId,
-      'PIC: <b>' + tgEsc(member.name) + '</b>\nPilih kategori pekerjaan:',
+      'IT Support: <b>' + tgEsc(member.name) + '</b>\nPilih kategori pekerjaan:',
       { reply_markup: tgDaCategoryKeyboard() }
     );
   }
@@ -650,7 +650,7 @@ function tgHandleCallback(query) {
     return tgEditOrSend(
       chatId,
       messageId,
-      'PIC: <b>' + tgEsc(session.pic) + '</b>\n' +
+      'IT Support: <b>' + tgEsc(session.pic) + '</b>\n' +
       'Kategori: <b>' + tgEsc(category) + '</b>\n\n' +
       'Balas pesan ini dengan detail pekerjaan:\n' +
       'Format: <code>Lokasi | Aktivitas</code>\n' +
@@ -698,7 +698,7 @@ function tgHandleCallback(query) {
       chatId,
       messageId,
       '✅ <b>Daily Activity Tersimpan (' + tgEsc(res.id) + ')</b>\n' +
-      '• PIC: <b>' + tgEsc(session.pic) + '</b>\n' +
+      '• IT Support: <b>' + tgEsc(session.pic) + '</b>\n' +
       '• Kategori: ' + tgEsc(session.category) + '\n' +
       '• Lokasi: ' + tgEsc(session.location || '-') + '\n' +
       '• Aktivitas: ' + tgEsc(session.activity) + '\n' +
@@ -1062,7 +1062,7 @@ function tgHandleMessage(msg) {
     });
     return tgSendMsg(
       chatId,
-      'PIC: <b>' + tgEsc(session.pic) + '</b>\n' +
+      'IT Support: <b>' + tgEsc(session.pic) + '</b>\n' +
       'Kategori: <b>' + tgEsc(session.category) + '</b>\n' +
       'Lokasi: <b>' + tgEsc(location || '-') + '</b>\n' +
       'Aktivitas: ' + tgEsc(activity) +

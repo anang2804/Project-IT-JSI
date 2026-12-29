@@ -1,7 +1,7 @@
 /* =========================================
    MODUL DAILY ACTIVITY — IT DEPARTMENT
    File: DailyActivity.gs
-   Sheet: "Daily Activity" (kolom A s.d. M)
+   Sheet: "Daily Activity" (kolom A s.d. N)
 ========================================= */
 
 const DA_CONFIG = {
@@ -18,20 +18,25 @@ const DA_CONFIG = {
 
   TYPES: [
     'Troubleshooting',
-    'Preventive',
+    'Preventive Maintenance',
     'Instalasi / Setup',
     'Koordinasi Vendor',
+    'Complaint Handling',
     'Lainnya'
   ],
 
   CATEGORIES: [
     'WiFi / Jaringan',
     'PMS / Sistem Hotel',
-    'POS & Printer',
-    'CCTV & Keamanan',
+    'POS',
+    'Printer',
+    'CCTV',
+    'Firewall',
     'PC / Laptop / Email',
-    'Telepon / IPTV',
+    'Telepon',
+    'IPTV',
     'Server / Backup',
+    'Infrastruktur',
     'Event / Meeting',
     'Lainnya'
   ],
@@ -68,8 +73,8 @@ function getDailyActivitySheet() {
   if (!sheet) {
     sheet = ss.insertSheet(DA_CONFIG.SHEET_NAME);
     const headers = [
-      'ID', 'Tanggal', 'Jam', 'Nama PIC', 'Shift', 'Jenis',
-      'Kategori', 'Lokasi / Area', 'Dept. Peminta',
+      'ID', 'Tanggal', 'Nama IT Support', 'Shift', 'Jenis',
+      'Kategori', 'Lokasi / Area', 'Dept. Peminta', 'PIC Peminta',
       'Aktivitas / Kendala', 'Status', 'Tindak Lanjut / Catatan', 'Sumber / Diinput',
       'Dokumentasi'
     ];
@@ -125,11 +130,14 @@ function daNormalizeTime(raw) {
   return m ? (m[1].padStart(2, '0') + ':' + m[2]) : s;
 }
 
-function daGenerateId(sheet, dateStr) {
-  const compact = String(dateStr || daTodayStr()).replace(/-/g, '');
-  const prefix = 'DA-' + compact + '-';
+function daGenerateId(sheet) {
+  const props = PropertiesService.getScriptProperties();
+  let lastSeq = Number(props.getProperty('DA_TICKET_SEQ') || 0);
+  if (!Number.isInteger(lastSeq) || lastSeq < 0) lastSeq = 0;
+
   const lastRow = sheet.getLastRow();
-  let maxSeq = 0;
+  let maxSheetSeq = 0;
+  let rowCount = 0;
 
   if (lastRow >= DA_CONFIG.DATA_START_ROW) {
     const ids = sheet.getRange(
@@ -141,14 +149,19 @@ function daGenerateId(sheet, dateStr) {
 
     for (let i = 0; i < ids.length; i++) {
       const id = String(ids[i][0] || '').trim();
-      if (id.startsWith(prefix)) {
-        const seq = Number(id.slice(prefix.length));
-        if (Number.isInteger(seq) && seq > maxSeq) maxSeq = seq;
+      if (!id) continue;
+      rowCount++;
+      const m = id.match(/^DA-(\d+)$/i);
+      if (m) {
+        const seq = Number(m[1]);
+        if (Number.isInteger(seq) && seq > maxSheetSeq) maxSheetSeq = seq;
       }
     }
   }
 
-  return prefix + String(maxSeq + 1).padStart(3, '0');
+  const nextSeq = Math.max(lastSeq, maxSheetSeq, rowCount) + 1;
+  props.setProperty('DA_TICKET_SEQ', String(nextSeq));
+  return 'DA-' + String(nextSeq).padStart(4, '0');
 }
 
 function daGetTeamMembers() {
@@ -180,8 +193,7 @@ function getDailyActivityOptions() {
     categories: DA_CONFIG.CATEGORIES,
     departments: DA_CONFIG.DEPARTMENTS,
     statuses: DA_CONFIG.STATUSES,
-    today: daTodayStr(),
-    nowTime: daNowTimeStr()
+    today: daTodayStr()
   };
 }
 
@@ -283,13 +295,13 @@ function daParseRow(rowValues, rowNumber) {
     rowNumber: rowNumber,
     id: String(rowValues[0] || '').trim(),
     date: daNormalizeDate(rowValues[1]),
-    time: daNormalizeTime(rowValues[2]),
-    pic: String(rowValues[3] || '').trim(),
-    shift: String(rowValues[4] || '').trim(),
-    type: String(rowValues[5] || '').trim(),
-    category: String(rowValues[6] || '').trim(),
-    location: String(rowValues[7] || '').trim(),
-    department: String(rowValues[8] || '').trim(),
+    pic: String(rowValues[2] || '').trim(),
+    shift: String(rowValues[3] || '').trim(),
+    type: String(rowValues[4] || '').trim(),
+    category: String(rowValues[5] || '').trim(),
+    location: String(rowValues[6] || '').trim(),
+    department: String(rowValues[7] || '').trim(),
+    requesterPic: String(rowValues[8] || '').trim(),
     activity: String(rowValues[9] || '').trim(),
     status: String(rowValues[10] || '').trim() || 'Selesai',
     notes: String(rowValues[11] || '').trim(),
@@ -316,7 +328,7 @@ function daFilterItems(items, filters) {
     if (search) {
       const haystack = [
         item.id, item.pic, item.type, item.category,
-        item.location, item.department, item.activity, item.notes
+        item.location, item.department, item.requesterPic, item.activity, item.notes
       ].join(' ').toLowerCase();
       if (!haystack.includes(search)) return false;
     }
@@ -374,10 +386,10 @@ function getDailyActivities(filters) {
       }
     }
 
-    // Terbaru di atas (tanggal lalu jam lalu ID descending).
+    // Terbaru di atas (tanggal lalu urutan baris/ID descending).
     items.sort((a, b) => {
       if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-      if (a.time !== b.time) return a.time < b.time ? 1 : -1;
+      if (a.rowNumber !== b.rowNumber) return b.rowNumber - a.rowNumber;
       return a.id < b.id ? 1 : -1;
     });
 
@@ -425,13 +437,12 @@ function addDailyActivityInternal_(payload, actor) {
     const p = payload || {};
     const activity = String(p.activity || '').trim();
     const pic = String(p.pic || '').trim();
-    if (!pic) throw new Error('Nama PIC wajib diisi.');
+    if (!pic) throw new Error('Nama IT Support wajib diisi.');
     if (!activity) throw new Error('Deskripsi aktivitas / kendala wajib diisi.');
 
     const sheet = getDailyActivitySheet();
     const dateStr = daNormalizeDate(p.date) || daTodayStr();
-    const timeStr = daNormalizeTime(p.time) || daNowTimeStr();
-    const id = daGenerateId(sheet, dateStr);
+    const id = daGenerateId(sheet);
     const status = DA_CONFIG.STATUSES.includes(p.status) ? p.status : 'Selesai';
     const sourceLabel = String(p.source || 'Dashboard').trim() + ' · ' + daNowTimestampStr();
 
@@ -445,13 +456,13 @@ function addDailyActivityInternal_(payload, actor) {
     const row = [
       id,
       dateStr,
-      timeStr,
       pic,
       String(p.shift || 'Morning').trim(),
       String(p.type || 'Troubleshooting').trim(),
       String(p.category || 'Lainnya').trim(),
       String(p.location || '-').trim(),
       String(p.department || 'Internal IT').trim(),
+      String(p.requesterPic || '').trim(),
       activity,
       status,
       String(p.notes || '').trim(),
@@ -461,8 +472,8 @@ function addDailyActivityInternal_(payload, actor) {
 
     const targetRow = Math.max(DA_CONFIG.DATA_START_ROW, sheet.getLastRow() + 1);
     const range = sheet.getRange(targetRow, 1, 1, DA_CONFIG.TOTAL_COLS);
-    // Format tanggal & jam sebagai teks agar tidak berubah menjadi serial date lokal.
-    sheet.getRange(targetRow, 2, 1, 2).setNumberFormat('@');
+    // Format tanggal sebagai teks agar tidak berubah menjadi serial date lokal.
+    sheet.getRange(targetRow, 2).setNumberFormat('@');
     range.setValues([row]);
 
     SpreadsheetApp.flush();
@@ -502,9 +513,9 @@ function updateDailyActivity(payload, sessionToken) {
     if (rowNumber === -1) throw new Error('Data "' + id + '" tidak ditemukan.');
 
     const existing = sheet.getRange(rowNumber, 1, 1, DA_CONFIG.TOTAL_COLS).getValues()[0];
-    const pic = String(p.pic != null ? p.pic : existing[3]).trim();
+    const pic = String(p.pic != null ? p.pic : existing[2]).trim();
     const activity = String(p.activity != null ? p.activity : existing[9]).trim();
-    if (!pic) throw new Error('Nama PIC wajib diisi.');
+    if (!pic) throw new Error('Nama IT Support wajib diisi.');
     if (!activity) throw new Error('Deskripsi aktivitas / kendala wajib diisi.');
 
     const status = p.status && DA_CONFIG.STATUSES.includes(p.status)
@@ -519,13 +530,13 @@ function updateDailyActivity(payload, sessionToken) {
     const updatedRow = [
       id,
       daNormalizeDate(p.date != null ? p.date : existing[1]),
-      daNormalizeTime(p.time != null ? p.time : existing[2]),
       pic,
-      String(p.shift != null ? p.shift : existing[4]).trim(),
-      String(p.type != null ? p.type : existing[5]).trim(),
-      String(p.category != null ? p.category : existing[6]).trim(),
-      String(p.location != null ? p.location : existing[7]).trim(),
-      String(p.department != null ? p.department : existing[8]).trim(),
+      String(p.shift != null ? p.shift : existing[3]).trim(),
+      String(p.type != null ? p.type : existing[4]).trim(),
+      String(p.category != null ? p.category : existing[5]).trim(),
+      String(p.location != null ? p.location : existing[6]).trim(),
+      String(p.department != null ? p.department : existing[7]).trim(),
+      String(p.requesterPic != null ? p.requesterPic : existing[8]).trim(),
       activity,
       status,
       String(p.notes != null ? p.notes : existing[11]).trim(),
@@ -533,7 +544,7 @@ function updateDailyActivity(payload, sessionToken) {
       docUrl
     ];
 
-    sheet.getRange(rowNumber, 2, 1, 2).setNumberFormat('@');
+    sheet.getRange(rowNumber, 2).setNumberFormat('@');
     sheet.getRange(rowNumber, 1, 1, DA_CONFIG.TOTAL_COLS).setValues([updatedRow]);
     SpreadsheetApp.flush();
 
@@ -635,12 +646,12 @@ function exportDailyActivityPDF(filters, sessionToken) {
             : '-';
           return '<tr bgcolor="' + bg + '">' +
             '<td style="text-align:center;">' + (idx + 1) + '</td>' +
-            '<td style="text-align:center;white-space:nowrap;">' + esc(daFormatDateDisplay(item.date)) + '<br><span style="color:#64748b;font-size:7.5px;">' + esc(item.time) + '</span></td>' +
+            '<td style="text-align:center;white-space:nowrap;">' + esc(daFormatDateDisplay(item.date)) + '</td>' +
             '<td><b>' + esc(item.pic) + '</b><br><span style="color:#64748b;font-size:7.5px;">Shift: ' + esc(item.shift) + '</span></td>' +
             '<td>' + esc(item.type) + '</td>' +
             '<td>' + esc(item.category) + '</td>' +
             '<td>' + esc(item.location) + '</td>' +
-            '<td>' + esc(item.department) + '</td>' +
+            '<td>' + esc(item.department) + (item.requesterPic ? '<br><span style="color:#64748b;font-size:7.5px;">PIC: ' + esc(item.requesterPic) + '</span>' : '') + '</td>' +
             '<td>' + esc(item.activity) + '</td>' +
             '<td bgcolor="' + statusBg(item.status) + '" style="text-align:center;background-color:' + statusBg(item.status) + ';color:' + statusFg(item.status) + ';font-weight:bold;">' + esc(item.status) + '</td>' +
             '<td>' + esc(item.notes || '-') + '</td>' +
@@ -670,7 +681,7 @@ function exportDailyActivityPDF(filters, sessionToken) {
       '<td bgcolor="#fee2e2" style="background:#fee2e2;"><b>Pending</b><br><span style="font-size:13px;color:#991b1b;">' + res.stats.pending + '</span></td>' +
       '</tr></table>' +
       '<table class="data"><thead><tr>' +
-      '<th style="width:24px;">No</th><th style="width:58px;">Tanggal</th><th style="width:68px;">PIC</th>' +
+      '<th style="width:24px;">No</th><th style="width:58px;">Tanggal</th><th style="width:72px;">IT Support</th>' +
       '<th style="width:70px;">Jenis</th><th style="width:76px;">Kategori</th><th style="width:72px;">Lokasi</th>' +
       '<th style="width:68px;">Dept.</th><th>Aktivitas / Kendala</th><th style="width:52px;">Status</th><th style="width:90px;">Tindak Lanjut</th><th style="width:46px;">Dok.</th>' +
       '</tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
@@ -710,8 +721,8 @@ function exportDailyActivityExcel(filters, sessionToken) {
     sheet.setName('Daily Activity');
 
     const headers = [
-      'ID', 'Tanggal', 'Jam', 'Nama PIC', 'Shift', 'Jenis',
-      'Kategori', 'Lokasi / Area', 'Dept. Peminta',
+      'ID', 'Tanggal', 'Nama IT Support', 'Shift', 'Jenis',
+      'Kategori', 'Lokasi / Area', 'Dept. Peminta', 'PIC Peminta',
       'Aktivitas / Kendala', 'Status', 'Tindak Lanjut / Catatan', 'Sumber / Diinput',
       'Dokumentasi'
     ];
@@ -729,8 +740,8 @@ function exportDailyActivityExcel(filters, sessionToken) {
 
     if (res.items.length > 0) {
       const rows = res.items.map(item => [
-        item.id, item.date, item.time, item.pic, item.shift, item.type,
-        item.category, item.location, item.department,
+        item.id, item.date, item.pic, item.shift, item.type,
+        item.category, item.location, item.department, item.requesterPic || '',
         item.activity, item.status, item.notes, item.source, item.docUrl || ''
       ]);
       sheet.getRange(4, 1, rows.length, headers.length)

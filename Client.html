@@ -130,10 +130,10 @@
     setText('profileMenuRole', roleLabel + ' · JSI Resort');
     setText('welcomeGreeting', isAuth ? ('Selamat datang, ' + displayName + '!') : 'Dashboard Departemen IT');
 
-    // Enable / disable schedule shift dropdowns live
+    // Enable / disable schedule shift dropdowns live (Super Admin only)
     document.querySelectorAll('.shift-select').forEach(function (sel) {
       if (!sel.classList.contains('saving')) {
-        sel.disabled = !canEditData();
+        sel.disabled = !isSuperAdminRole();
       }
     });
 
@@ -141,7 +141,7 @@
     if (!isSuperAdminRole() && currentModule === 'admin-users') {
       switchModule('dashboard');
     }
-    if (!canEditData() && currentModule === 'schedule-recap' && currentTab === 'report') {
+    if (!isSuperAdminRole() && currentModule === 'schedule-recap' && currentTab === 'report') {
       switchTab('calendar');
     }
   }
@@ -725,7 +725,7 @@
 
   function switchTab(tabName) {
     let target = tabName || 'calendar';
-    if (target === 'report' && !canEditData()) {
+    if (target === 'report' && !isSuperAdminRole()) {
       target = 'calendar';
     }
     currentTab = target;
@@ -1381,9 +1381,10 @@
     }
 
     const sorted = items.slice().sort(function (a, b) {
-      const da = normalizeActivityDate(a.date) + ' ' + String(a.time || '');
-      const db = normalizeActivityDate(b.date) + ' ' + String(b.time || '');
-      return db.localeCompare(da);
+      const da = normalizeActivityDate(a.date);
+      const db = normalizeActivityDate(b.date);
+      if (da !== db) return db.localeCompare(da);
+      return Number(b.rowNumber || 0) - Number(a.rowNumber || 0);
     });
 
     const listHtml = sorted.slice(0, 5).map(function (item) {
@@ -1936,7 +1937,7 @@
               data-original="${escapeHtml(status)}"
               aria-label="${escapeHtml(member.name)} tanggal ${day.day} ${escapeHtml(data.monthName || '')}"
               title="${escapeHtml(member.name)} - ${day.day} ${escapeHtml(data.monthName || '')}"
-              ${canEditData() ? '' : 'disabled'}
+              ${isSuperAdminRole() ? '' : 'disabled'}
               onchange="window.ITSchedule.updateShift(this)"
             >
         `;
@@ -2059,7 +2060,7 @@
               data-original="${escapeHtml(status)}"
               aria-label="${escapeHtml(member.name)} tanggal ${day.day} ${escapeHtml(data.monthName || '')}"
               title="${escapeHtml(member.name)} - ${day.day} ${escapeHtml(data.monthName || '')}"
-              ${canEditData() ? '' : 'disabled'}
+              ${isSuperAdminRole() ? '' : 'disabled'}
               onchange="window.ITSchedule.updateShift(this)"
             >
         `;
@@ -2099,10 +2100,10 @@
   function updateShift(selectElement) {
     if (!selectElement || selectElement.disabled) return;
 
-    if (!canEditData()) {
+    if (!isSuperAdminRole()) {
       selectElement.value = normalizeStatus(selectElement.dataset.original || '');
-      showMessage('Silakan masuk sebagai Admin atau Super Admin untuk mengubah jadwal.', 'info');
-      openLoginModal();
+      showMessage('Hanya Super Admin yang dapat mengubah jadwal.', canEditData() ? 'error' : 'info');
+      if (!canEditData()) openLoginModal();
       return;
     }
 
@@ -2475,9 +2476,9 @@
   ===================================== */
 
   function downloadReport(type) {
-    if (!canEditData()) {
-      showMessage('Fitur download laporan khusus Admin & Super Admin.', 'info');
-      openLoginModal();
+    if (!isSuperAdminRole()) {
+      showMessage('Fitur download laporan jadwal khusus Super Admin.', canEditData() ? 'error' : 'info');
+      if (!canEditData()) openLoginModal();
       return;
     }
     if (currentMonth === 'all') {

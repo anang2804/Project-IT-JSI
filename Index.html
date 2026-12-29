@@ -320,7 +320,7 @@
               <button type="button" class="module-tab active" data-tab="calendar" role="tab">Kalender</button>
               <button type="button" class="module-tab" data-tab="table" role="tab">Tabel</button>
               <button type="button" class="module-tab" data-tab="recap" role="tab">Rekap Anggota</button>
-              <button type="button" class="module-tab role-admin-only" data-tab="report" role="tab">Download Laporan</button>
+              <button type="button" class="module-tab role-super-only" data-tab="report" role="tab">Download Laporan</button>
             </div>
             <button type="button" id="manageMembersButton" class="manage-members-btn role-super-only">
               <span>✎</span> Kelola Anggota
@@ -341,11 +341,11 @@
                   <option value="all">Semua Anggota</option>
                 </select>
 
-                <span class="editable-label role-admin-only">
+                <span class="editable-label role-super-only">
                   <span class="editable-dot"></span>
                   Bisa diedit
                 </span>
-                <span class="readonly-label role-umum-only">
+                <span class="readonly-label role-readonly-schedule">
                   <span>◉</span>
                   Mode Lihat
                 </span>

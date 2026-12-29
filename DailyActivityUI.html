@@ -42,12 +42,7 @@
           </div>
 
           <div class="da-field">
-            <label for="daTime">Jam</label>
-            <input type="time" id="daTime">
-          </div>
-
-          <div class="da-field">
-            <label for="daPic">Nama PIC *</label>
+            <label for="daPic">Nama IT Support *</label>
             <select id="daPic" required>
               <option value="">Memuat anggota...</option>
             </select>
@@ -86,6 +81,11 @@
           <div class="da-field">
             <label for="daDepartment">Departemen peminta</label>
             <select id="daDepartment"></select>
+          </div>
+
+          <div class="da-field">
+            <label for="daRequesterPic">PIC peminta</label>
+            <input type="text" id="daRequesterPic" maxlength="100" placeholder="Contoh: Budi (Front Office)">
           </div>
 
           <div class="da-field">
@@ -149,9 +149,9 @@
         </select>
       </label>
       <label class="da-filter-field">
-        <span>PIC</span>
+        <span>IT Support</span>
         <select id="daFilterPic">
-          <option value="all">Semua PIC</option>
+          <option value="all">Semua IT Support</option>
         </select>
       </label>
       <label class="da-filter-field">
@@ -798,6 +798,7 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
     if (daEl('daType')) daEl('daType').value = '';
     if (daEl('daCategory')) daEl('daCategory').value = '';
     if (daEl('daDepartment')) daEl('daDepartment').value = '';
+    if (daEl('daRequesterPic')) daEl('daRequesterPic').value = '';
     if (daEl('daStatus')) daEl('daStatus').value = '';
     if (daEl('daFile')) daEl('daFile').value = '';
     if (daEl('daFileInfo')) daEl('daFileInfo').textContent = '';
@@ -805,7 +806,6 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
     if (daEl('daRemoveDocFlag')) daEl('daRemoveDocFlag').value = '0';
     if (daEl('daExistingDocUrl')) daEl('daExistingDocUrl').value = '';
     if (opts.today) daEl('daDate').value = opts.today;
-    if (opts.nowTime) daEl('daTime').value = opts.nowTime;
   }
 
   function daRender(res) {
@@ -813,21 +813,20 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
     daItems = Array.isArray(res.items) ? res.items : [];
 
     if (!daInitialized) {
-      daFillSelect('daPic', opts.members, '-- Pilih Nama PIC --', '');
+      daFillSelect('daPic', opts.members, '-- Pilih Nama IT Support --', '');
       daFillSelect('daShift', opts.shifts, '-- Pilih Shift --', '');
       daFillSelect('daType', opts.types, '-- Pilih Jenis Aktivitas --', '');
       daFillSelect('daCategory', opts.categories, '-- Pilih Kategori --', '');
       daFillSelect('daDepartment', opts.departments, '-- Pilih Dept. Peminta --', '');
       daFillSelect('daStatus', opts.statuses, '-- Pilih Status --', '');
-      daFillSelect('daFilterPic', opts.members, 'Semua PIC');
+      daFillSelect('daFilterPic', opts.members, 'Semua IT Support');
       daFillSelect('daFilterCategory', opts.categories, 'Semua Kategori');
       daFillSelect('daFilterStatus', opts.statuses, 'Semua Status');
       if (opts.today && !daEl('daDate').value) daEl('daDate').value = opts.today;
-      if (opts.nowTime && !daEl('daTime').value) daEl('daTime').value = opts.nowTime;
       daInitialized = true;
     } else if (opts.members && opts.members.length) {
-      daFillSelect('daPic', opts.members, '-- Pilih Nama PIC --', '');
-      daFillSelect('daFilterPic', opts.members, 'Semua PIC');
+      daFillSelect('daPic', opts.members, '-- Pilih Nama IT Support --', '');
+      daFillSelect('daFilterPic', opts.members, 'Semua IT Support');
     }
 
     daFillSelect('daFilterMonth', res.availableMonths || [], 'Semua Bulan');
@@ -863,7 +862,6 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
       return '<article class="da-entry" role="listitem">' +
         '<div class="da-entry-date">' +
           '<time datetime="' + daEsc(item.date) + '">' + daEsc(daFmtDate(item.date)) + '</time>' +
-          '<span>' + daEsc(item.time || '') + '</span>' +
           '<span>' + daEsc(item.id) + '</span>' +
         '</div>' +
         '<div class="da-entry-main">' +
@@ -872,11 +870,12 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
             '<span class="da-status ' + statusClass + '">' + daEsc(item.status) + '</span>' +
           '</div>' +
           '<ul class="da-entry-meta">' +
-            '<li><span class="da-meta-label">PIC</span><span>' + daEsc(item.pic) + '</span></li>' +
+            '<li><span class="da-meta-label">IT Support</span><span>' + daEsc(item.pic) + '</span></li>' +
             '<li><span class="da-meta-label">Kategori</span><span>' + daEsc(item.category) + '</span></li>' +
             '<li><span class="da-meta-label">Jenis</span><span>' + daEsc(item.type) + '</span></li>' +
             '<li><span class="da-meta-label">Lokasi</span><span>' + daEsc(item.location || '-') + '</span></li>' +
             '<li><span class="da-meta-label">Departemen</span><span>' + daEsc(item.department || '-') + '</span></li>' +
+            (item.requesterPic ? '<li><span class="da-meta-label">PIC Peminta</span><span>' + daEsc(item.requesterPic) + '</span></li>' : '') +
             '<li><span class="da-meta-label">Shift</span><span>' + daEsc(item.shift || '-') + '</span></li>' +
           '</ul>' +
           notesHtml +
@@ -959,13 +958,13 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
       const payload = {
         id: editId,
         date: daEl('daDate').value,
-        time: daEl('daTime').value,
         pic: daEl('daPic').value,
         shift: daEl('daShift').value,
         type: daEl('daType').value,
         category: daEl('daCategory').value,
         location: daEl('daLocation').value.trim(),
         department: daEl('daDepartment').value,
+        requesterPic: daEl('daRequesterPic') ? daEl('daRequesterPic').value.trim() : '',
         activity: daEl('daActivity').value.trim(),
         status: daEl('daStatus').value,
         notes: daEl('daNotes').value.trim(),
@@ -1005,13 +1004,13 @@ html[data-theme="dark"] .da-doc-link:focus-visible {
     if (!item) return;
     daEl('daEditId').value = item.id;
     daEl('daDate').value = item.date;
-    daEl('daTime').value = item.time;
     daEl('daPic').value = item.pic;
     daEl('daShift').value = item.shift;
     daEl('daType').value = item.type;
     daEl('daCategory').value = item.category;
     daEl('daLocation').value = item.location;
     daEl('daDepartment').value = item.department;
+    if (daEl('daRequesterPic')) daEl('daRequesterPic').value = item.requesterPic || '';
     daEl('daActivity').value = item.activity;
     daEl('daStatus').value = item.status;
     daEl('daNotes').value = item.notes;

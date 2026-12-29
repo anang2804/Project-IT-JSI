@@ -556,7 +556,7 @@ function getMemberRecap(monthKey) {
 
 function updateShift(rowNumber, day, status, monthKey, sessionToken) {
   try {
-    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     return updateShiftInternal_(rowNumber, day, status, monthKey, actor);
   } catch (error) {
     return authErrorResponse_(error);
@@ -1417,7 +1417,7 @@ function createReportHtml(data) {
 
 function exportPDF(monthKey, sessionToken) {
   try {
-    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     const data = getReportData(monthKey);
     const html = createReportHtml(data);
 
@@ -1454,7 +1454,7 @@ function exportExcel(monthKey, sessionToken) {
   let tempSpreadsheet = null;
 
   try {
-    const actor = requireAuth_(sessionToken, ['admin', 'super_admin']);
+    const actor = requireAuth_(sessionToken, ['super_admin']);
     const data = getReportData(monthKey);
 
     tempSpreadsheet = SpreadsheetApp.create(
