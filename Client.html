@@ -181,6 +181,10 @@
       toggle.setAttribute('aria-pressed', 'false');
       toggle.setAttribute('aria-label', 'Tampilkan password');
       toggle.setAttribute('title', 'Tampilkan password');
+      const eye = toggle.querySelector('.icon-eye');
+      const eyeOff = toggle.querySelector('.icon-eye-off');
+      if (eye) eye.style.display = 'block';
+      if (eyeOff) eyeOff.style.display = 'none';
     }
     modal.classList.add('show');
     const userInp = $('loginUsername');
@@ -404,6 +408,10 @@
         loginTogglePass.setAttribute('aria-pressed', show ? 'true' : 'false');
         loginTogglePass.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
         loginTogglePass.setAttribute('title', show ? 'Sembunyikan password' : 'Tampilkan password');
+        const eye = loginTogglePass.querySelector('.icon-eye');
+        const eyeOff = loginTogglePass.querySelector('.icon-eye-off');
+        if (eye) eye.style.display = show ? 'none' : 'block';
+        if (eyeOff) eyeOff.style.display = show ? 'block' : 'none';
       });
     }
 
