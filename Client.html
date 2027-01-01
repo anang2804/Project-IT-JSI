@@ -569,27 +569,38 @@
   }
 
   function loadSidebarLogo() {
-    const img = $('sidebarBrandLogo');
-    const wrap = $('sidebarBrandLogoWrap');
-    const fallback = $('sidebarBrandFallback');
+    const targets = [
+      {
+        img: $('sidebarBrandLogo'),
+        wrap: $('sidebarBrandLogoWrap'),
+        fallback: $('sidebarBrandFallback')
+      },
+      {
+        img: $('topbarBrandLogo'),
+        wrap: $('topbarBrandLogoWrap'),
+        fallback: $('topbarBrandFallback')
+      }
+    ].filter(function (t) { return t.img && t.wrap; });
 
-    if (!img || !wrap) return;
+    if (!targets.length) return;
 
     google.script.run
       .withSuccessHandler(function (dataUri) {
         if (!dataUri) return;
 
-        img.onload = function () {
-          wrap.style.display = 'flex';
-          if (fallback) fallback.style.display = 'none';
-        };
+        targets.forEach(function (t) {
+          t.img.onload = function () {
+            t.wrap.style.display = 'flex';
+            if (t.fallback) t.fallback.style.display = 'none';
+          };
 
-        img.onerror = function () {
-          wrap.style.display = 'none';
-          if (fallback) fallback.style.display = 'flex';
-        };
+          t.img.onerror = function () {
+            t.wrap.style.display = 'none';
+            if (t.fallback) t.fallback.style.display = 'flex';
+          };
 
-        img.src = dataUri;
+          t.img.src = dataUri;
+        });
       })
       .withFailureHandler(function () {
         // Tetap tampilkan ikon IT jika logo gagal dimuat.
@@ -659,6 +670,16 @@
 
     bindAuthEvents();
     bindThemeToggle();
+    const scrollDutyBtn = $('publicScrollToDutyBtn');
+    if (scrollDutyBtn) {
+      scrollDutyBtn.addEventListener('click', function () {
+        const target = $('dashboardScheduleSection');
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
     bindViewControls();
     bindDashboardRetry();
     bindMemberModal();

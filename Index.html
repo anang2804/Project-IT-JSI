@@ -84,7 +84,10 @@
             </button>
 
             <a href="#dashboard" class="topbar-brand role-umum-only" data-goto-module="dashboard">
-              <span class="topbar-brand-icon">IT</span>
+              <span class="topbar-brand-icon" id="topbarBrandFallback">IT</span>
+              <span class="topbar-brand-logo-wrap" id="topbarBrandLogoWrap" style="display: none;">
+                <img class="topbar-brand-logo" id="topbarBrandLogo" alt="Logo JSI Resort Megamendung">
+              </span>
               <span class="topbar-brand-text">
                 <strong>IT Department</strong>
                 <small>JSI Resort Megamendung</small>
@@ -222,7 +225,7 @@
                 <h1>Portal Operasional<br>Departemen IT</h1>
                 <p>Informasi jadwal tim bertugas hari ini, aktivitas terbaru, dan ringkasan kondisi perangkat IT.</p>
                 <div class="jsi-public-hero-actions">
-                  <a href="#dashboardScheduleSection" class="jsi-btn-primary">Lihat Tim Bertugas</a>
+                  <button type="button" id="publicScrollToDutyBtn" class="jsi-btn-primary">Lihat Tim Bertugas</button>
                   <button type="button" class="jsi-btn-ghost" data-goto-module="daily-activity">Cek Aktivitas</button>
                 </div>
               </div>
