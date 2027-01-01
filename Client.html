@@ -326,8 +326,9 @@
     authUser = null;
     setStoredToken('');
     applyAuthUi();
+    switchModule('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     showMessage('Anda telah keluar. Saat ini menggunakan Mode Umum (Lihat Saja).', 'info');
-    if (currentModule === 'dashboard') loadTodayOnDuty();
     if (oldToken) {
       google.script.run.logoutUser(oldToken);
     }
