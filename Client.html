@@ -171,7 +171,17 @@
     if (!modal) return;
     setLoginModalMessage('', '');
     const pass = $('loginPassword');
-    if (pass) pass.value = '';
+    const toggle = $('loginTogglePass');
+    if (pass) {
+      pass.value = '';
+      pass.type = 'password';
+    }
+    if (toggle) {
+      toggle.classList.remove('is-visible');
+      toggle.setAttribute('aria-pressed', 'false');
+      toggle.setAttribute('aria-label', 'Tampilkan password');
+      toggle.setAttribute('title', 'Tampilkan password');
+    }
     modal.classList.add('show');
     const userInp = $('loginUsername');
     if (userInp) setTimeout(function () { userInp.focus(); }, 30);
@@ -390,7 +400,10 @@
         if (!inp) return;
         const show = inp.type === 'password';
         inp.type = show ? 'text' : 'password';
-        loginTogglePass.textContent = show ? 'Tutup' : 'Lihat';
+        loginTogglePass.classList.toggle('is-visible', show);
+        loginTogglePass.setAttribute('aria-pressed', show ? 'true' : 'false');
+        loginTogglePass.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        loginTogglePass.setAttribute('title', show ? 'Sembunyikan password' : 'Tampilkan password');
       });
     }
 

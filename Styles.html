@@ -2660,24 +2660,41 @@ html[data-role="super_admin"] .role-readonly-schedule {
 }
 
 .auth-password-wrap input {
-  padding-right: 64px;
+  padding-right: 44px;
 }
 
 .auth-pass-toggle {
   position: absolute;
-  right: 8px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: none;
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .auth-pass-toggle:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.auth-pass-toggle .icon-eye-off {
+  display: none;
+}
+
+.auth-pass-toggle.is-visible .icon-eye {
+  display: none;
+}
+
+.auth-pass-toggle.is-visible .icon-eye-off {
+  display: block;
 }
 
 .auth-submit-btn {
