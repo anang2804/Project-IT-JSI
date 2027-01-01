@@ -186,6 +186,7 @@ a {
 }
 
 .topbar-inner {
+  position: relative;
   max-width: 1680px;
   margin: 0 auto;
   height: 64px;
@@ -2647,36 +2648,63 @@ html[data-role="umum"] .topbar {
 }
 
 .public-topnav {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 11px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  gap: 28px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
 }
 
 .public-topnav .menu-item {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  height: 64px;
+  padding: 0 2px;
+  border-radius: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
   white-space: nowrap;
-  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: color 0.16s ease;
+}
+
+.public-topnav .menu-item::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--primary);
+  transform: scaleX(0);
+  transition: transform 0.18s ease;
 }
 
 .public-topnav .menu-item:hover {
-  background: var(--surface-hover);
+  background: transparent;
   color: var(--text);
 }
 
 .public-topnav .menu-item.active {
-  background: var(--white);
+  background: transparent;
   color: var(--primary);
-  box-shadow: var(--shadow-xs);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.public-topnav .menu-item.active::after {
+  transform: scaleX(1);
 }
 
 @media (max-width: 960px) {
