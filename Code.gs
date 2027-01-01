@@ -24,7 +24,7 @@ const CONFIG = {
 
   // ID file logo JSI Resort Megamendung di Google Drive.
   // Kosongkan jika laporan tidak menggunakan gambar logo.
-  LOGO_FILE_ID: '1n4cXvS99ckiqYBF0yTHBDTAOPHGc3Fwc',
+  LOGO_FILE_ID: '17M35dekr60GQrjokCnP0F7ClA0MbKIxV',
 
   TIMEZONE: 'Asia/Jakarta',
 
