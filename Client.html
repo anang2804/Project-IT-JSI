@@ -460,15 +460,17 @@
   }
 
   function updateWelcomeDate() {
-    const el = $('welcomeDate');
-    if (!el) return;
     const now = new Date();
     const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const months = [
       'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
-    el.textContent = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    const formatted = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    const el = $('welcomeDate');
+    if (el) el.textContent = formatted;
+    const heroDate = $('publicHeroDate');
+    if (heroDate) heroDate.textContent = formatted;
   }
 
   /* =====================================
@@ -683,6 +685,12 @@
         const targetTab = this.dataset.gotoTab;
         if (!targetModule) return;
         if ((targetModule === 'schedule-recap' || targetModule === 'admin-users') && !isSuperAdminRole()) {
+          if (!canEditData()) {
+            openLoginModal();
+            setLoginModalMessage('Silakan masuk sebagai Super Admin untuk membuka menu ini.', 'info');
+          } else {
+            showMessage('Menu ini hanya dapat diakses oleh Super Admin.', 'error');
+          }
           return;
         }
         switchModule(targetModule, targetTab);
@@ -707,6 +715,12 @@
   function switchModule(moduleName, optionalTab) {
     let target = moduleName || 'dashboard';
     if ((target === 'admin-users' || target === 'schedule-recap') && !isSuperAdminRole()) {
+      if (!canEditData()) {
+        openLoginModal();
+        setLoginModalMessage('Silakan masuk sebagai Super Admin untuk membuka menu ini.', 'info');
+      } else {
+        showMessage('Menu ini hanya dapat diakses oleh Super Admin.', 'error');
+      }
       target = 'dashboard';
     }
     currentModule = target;

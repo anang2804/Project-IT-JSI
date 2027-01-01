@@ -214,8 +214,27 @@
         <div class="module-panel active dashboard-overview-panel ref-dashboard" id="dashboardOverview"
           data-module-panel="dashboard">
 
-          <!-- TOP BAND: WELCOME + 3 INLINE STATS -->
-          <section class="ref-hero-band" aria-label="Ringkasan utama">
+          <!-- PUBLIC (UMUM): FULL-BLEED JSI RESORT HERO -->
+          <section class="jsi-public-hero role-umum-only" aria-label="Portal Departemen IT JSI Resort">
+            <div class="jsi-public-hero-inner">
+              <div class="jsi-public-hero-copy">
+                <span class="jsi-public-hero-kicker">JSI Resort Megamendung</span>
+                <h1>Portal Operasional<br>Departemen IT</h1>
+                <p>Informasi jadwal tim bertugas hari ini, aktivitas terbaru, dan ringkasan kondisi perangkat IT.</p>
+                <div class="jsi-public-hero-actions">
+                  <a href="#dashboardScheduleSection" class="jsi-btn-primary">Lihat Tim Bertugas</a>
+                  <button type="button" class="jsi-btn-ghost" data-goto-module="daily-activity">Cek Aktivitas</button>
+                </div>
+              </div>
+              <div class="jsi-public-hero-date">
+                <small>Hari Ini</small>
+                <strong id="publicHeroDate">Memuat tanggal...</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- TOP BAND (ADMIN & SUPER ADMIN): WELCOME + 3 INLINE STATS -->
+          <section class="ref-hero-band role-auth-only" aria-label="Ringkasan utama">
             <div class="ref-welcome">
               <div class="role-eyebrow role-umum-only">Portal Informasi · Mode Lihat Saja</div>
               <div class="role-eyebrow role-eyebrow-admin role-admin-only">Workspace Operasional · Admin</div>
@@ -292,7 +311,7 @@
 
             <!-- ROW 2: JADWAL TIM (UPCOMING AGENDA) + DAILY ACTIVITY (ASSIGNMENTS) -->
             <div class="ref-row-bottom">
-              <section class="ref-card" aria-labelledby="dashboardScheduleTitle">
+              <section class="ref-card" id="dashboardScheduleSection" aria-labelledby="dashboardScheduleTitle">
                 <div class="ref-card-head">
                   <h2 id="dashboardScheduleTitle">IT On Duty Hari Ini</h2>
                   <div class="ref-agenda-controls role-super-only">
