@@ -83,10 +83,32 @@
               <span></span><span></span><span></span>
             </button>
 
-            <div class="topbar-breadcrumb">
+            <a href="#dashboard" class="topbar-brand role-umum-only" data-goto-module="dashboard">
+              <span class="topbar-brand-icon">IT</span>
+              <span class="topbar-brand-text">
+                <strong>IT Department</strong>
+                <small>JSI Resort Megamendung</small>
+              </span>
+            </a>
+
+            <div class="topbar-breadcrumb role-auth-only">
               <strong id="breadcrumbCurrent">Departement IT</strong>
+              <span class="role-badge-pill role-badge-admin role-admin-only">Admin</span>
+              <span class="role-badge-pill role-badge-super role-super-only">Super Admin</span>
             </div>
           </div>
+
+          <nav class="public-topnav role-umum-only" aria-label="Menu publik">
+            <a href="#dashboard" class="menu-item active" data-module="dashboard">
+              <span>Dashboard</span>
+            </a>
+            <a href="#inventory" class="menu-item" data-module="inventory">
+              <span>Inventaris IT</span>
+            </a>
+            <a href="#daily-activity" class="menu-item" data-module="daily-activity">
+              <span>Daily Activity</span>
+            </a>
+          </nav>
 
           <div class="topbar-right">
             <div class="connection-status">
@@ -195,6 +217,9 @@
           <!-- TOP BAND: WELCOME + 3 INLINE STATS -->
           <section class="ref-hero-band" aria-label="Ringkasan utama">
             <div class="ref-welcome">
+              <div class="role-eyebrow role-umum-only">Portal Informasi · Mode Lihat Saja</div>
+              <div class="role-eyebrow role-eyebrow-admin role-admin-only">Workspace Operasional · Admin</div>
+              <div class="role-eyebrow role-eyebrow-super role-super-only">Console Penuh · Super Admin IT</div>
               <h1 id="welcomeGreeting">Dashboard Departemen IT</h1>
               <p id="welcomeDate">Ringkasan operasional IT JSI Resort</p>
             </div>
